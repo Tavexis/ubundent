@@ -1,0 +1,94 @@
+# UBUNDENT .gitignore
+# Build artifacts
+/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.*.swp
+.*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.idea/*
+!.idea/runConfigurations/
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Database files (development)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs
+*.log
+logs/
+*.trace
+
+# Coverage
+coverage/
+*.profraw
+*.profdata
+
+# Benchmarks
+benches/target/
+criterion/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Local configuration
+.local/
+config.local.toml
+.env
+.env.local
+.env.*.local
+
+# Release artifacts
+dist/
+release/
+*.tar.gz
+*.zip
+
+# Cargo
+.cargo/
+**/Cargo.lock.bak
+
+# Rust analyzer
+rust-analyzer/
+*.rlib
+
+# Test artifacts
+test-output/
+test-results/
+
+# Documentation build
+docs/build/
+target/doc/
+
+# Mise / asdf / direnv
+.mise.toml
+.tool-versions
+.direnv/
+
+# EditorConfig backup
+.editorconfig~

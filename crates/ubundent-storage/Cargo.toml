@@ -1,0 +1,31 @@
+[package]
+name = "ubundent-storage"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+description = "UBUNDENT SQLite storage engine"
+repository = { workspace = true }
+readme = "../../README.md"
+
+[dependencies]
+ubundent-core = { path = "../ubundent-core" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+rusqlite = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+once_cell = { workspace = true }
+crc32fast = { workspace = true }
+blake3 = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+insta = { workspace = true }
+proptest = { workspace = true }
+
+[features]
+default = []

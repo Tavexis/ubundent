@@ -1,0 +1,33 @@
+[package]
+name = "ubundent-cli"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+description = "UBUNDENT command-line interface"
+repository = { workspace = true }
+readme = "../../README.md"
+
+[dependencies]
+ubundent-core = { path = "../ubundent-core" }
+ubundent-collector = { path = "../ubundent-collector" }
+ubundent-storage = { path = "../ubundent-storage" }
+ubundent-graph = { path = "../ubundent-graph" }
+ubundent-analysis = { path = "../ubundent-analysis" }
+anyhow = { workspace = true }
+clap = { workspace = true }
+clap_complete = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+config = { workspace = true }
+csv = "1.3"
+comfy-table = "7.0"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+insta = { workspace = true }
+predicates = { workspace = true }
+
+[features]
+default = []

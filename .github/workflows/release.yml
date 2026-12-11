@@ -1,0 +1,261 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate-version:
+    name: Validate Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.extract.outputs.version }}
+      tag: ${{ steps.extract.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version from tag
+        id: extract
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            TAG="${{ github.event.inputs.version }}"
+          else
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Release version: $VERSION"
+
+      - name: Validate version format
+        run: |
+          VERSION="${{ steps.extract.outputs.version }}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$ ]]; then
+            echo "::error::Invalid version format: $VERSION (expected SemVer)"
+            exit 1
+          fi
+
+      - name: Verify Cargo.toml version matches
+        run: |
+          VERSION="${{ steps.extract.outputs.version }}"
+          CARGO_VERSION=$(grep '^version =' Cargo.toml | head -1 | sed 's/.*= *"//' | sed 's/"//')
+          if [ "$VERSION" != "$CARGO_VERSION" ]; then
+            echo "::error::Version mismatch: tag=$VERSION, Cargo.toml=$CARGO_VERSION"
+            exit 1
+          fi
+
+  build:
+    name: Build Release
+    needs: validate-version
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu]
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}-${{ matrix.target }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.target }}-
+
+      - name: Install cross for cross-compilation
+        if: matrix.target != 'x86_64-unknown-linux-gnu'
+        uses: actions-rs/cargo@v1
+        with:
+          command: install
+          args: cross --locked
+
+      - name: Build release binary
+        run: |
+          if [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
+            cargo build --release --workspace --all-features --bin ubundent
+          else
+            cross build --release --workspace --all-features --bin ubundent --target ${{ matrix.target }}
+          fi
+
+      - name: Verify binary
+        run: |
+          BINARY="target/${{ matrix.target }}/release/ubundent"
+          if [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
+            BINARY="target/release/ubundent"
+          fi
+          $BINARY --version
+          $BINARY doctor
+
+      - name: Strip binary
+        run: |
+          BINARY="target/${{ matrix.target }}/release/ubundent"
+          if [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
+            BINARY="target/release/ubundent"
+          fi
+          strip $BINARY
+
+      - name: Create checksums
+        run: |
+          BINARY="target/${{ matrix.target }}/release/ubundent"
+          if [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
+            BINARY="target/release/ubundent"
+          fi
+          sha256sum $BINARY > $BINARY.sha256
+          sha512sum $BINARY > $BINARY.sha512
+
+      - name: Package release
+        run: |
+          BINARY="target/${{ matrix.target }}/release/ubundent"
+          if [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
+            BINARY="target/release/ubundent"
+          fi
+          VERSION="${{ needs.validate-version.outputs.version }}"
+          PACKAGE="ubundent-${VERSION}-${{ matrix.target }}"
+          mkdir -p $PACKAGE
+          cp $BINARY $PACKAGE/
+          cp $BINARY.sha256 $PACKAGE/
+          cp $BINARY.sha512 $PACKAGE/
+          cp LICENSE $PACKAGE/
+          cp README.md $PACKAGE/
+          tar -czf $PACKAGE.tar.gz $PACKAGE
+          sha256sum $PACKAGE.tar.gz > $PACKAGE.tar.gz.sha256
+          sha512sum $PACKAGE.tar.gz > $PACKAGE.tar.gz.sha512
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubundent-${{ needs.validate-version.outputs.version }}-${{ matrix.target }}
+          path: |
+            ubundent-*/ubundent
+            ubundent-*/*.sha256
+            ubundent-*/*.sha512
+            ubundent-*/LICENSE
+            ubundent-*/README.md
+            ubundent-*.tar.gz
+            ubundent-*.tar.gz.sha256
+            ubundent-*.tar.gz.sha512
+          retention-days: 90
+
+  release:
+    name: Create Release
+    needs: [validate-version, build]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: ubundent-*
+          merge-multiple: true
+
+      - name: Verify artifacts
+        run: |
+          ls -la artifacts/
+          for f in artifacts/ubundent-*.tar.gz; do
+            echo "Verifying $f"
+            sha256sum -c ${f}.sha256
+            sha512sum -c ${f}.sha512
+          done
+
+      - name: Generate release notes
+        id: changelog
+        run: |
+          VERSION="${{ needs.validate-version.outputs.version }}"
+          TAG="${{ needs.validate-version.outputs.tag }}"
+          # Extract changelog section for this version
+          awk -v version="$VERSION" '
+            /^## \[/ { if (found) exit; if ($0 ~ version) found=1 }
+            found { print }
+          ' CHANGELOG.md > release-notes.md || true
+          if [ ! -s release-notes.md ]; then
+            echo "## $TAG" > release-notes.md
+            echo "" >> release-notes.md
+            echo "See [CHANGELOG.md](https://github.com/ubundent/ubundent/blob/main/CHANGELOG.md) for details." >> release-notes.md
+          fi
+          cat release-notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.validate-version.outputs.tag }}
+          name: UBUNDENT ${{ needs.validate-version.outputs.tag }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: ${{ contains(needs.validate-version.outputs.version, '-') }}
+          files: |
+            artifacts/ubundent-*.tar.gz
+            artifacts/ubundent-*.tar.gz.sha256
+            artifacts/ubundent-*.tar.gz.sha512
+            artifacts/ubundent-*/ubundent
+            artifacts/ubundent-*/ubundent.sha256
+            artifacts/ubundent-*/ubundent.sha512
+            artifacts/ubundent-*/LICENSE
+            artifacts/ubundent-*/README.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-crates:
+    name: Publish to crates.io
+    needs: release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && !contains(needs.validate-version.outputs.version, '-')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Publish crates
+        run: |
+          cargo publish --workspace --all-features --token ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

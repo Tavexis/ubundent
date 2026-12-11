@@ -1,0 +1,144 @@
+name: Performance Report
+description: Report a performance issue or regression in UBUNDENT
+title: "[PERF]: "
+labels: ["performance"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a performance issue! Please provide as much detail as possible.
+
+  - type: input
+    id: version
+    attributes:
+      label: UBUNDENT Version
+      description: What version of UBUNDENT are you running?
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: rust-version
+    attributes:
+      label: Rust Version
+      description: What Rust version was used to build?
+      placeholder: "1.99.0"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating System
+      description: What OS and version?
+      placeholder: "Arch Linux / Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: CPU, RAM, storage type
+      placeholder: "AMD Ryzen 9 7950X, 64GB DDR5, NVMe SSD"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which component shows the performance issue?
+      options:
+        - Collector (process observation)
+        - Storage (SQLite writes/reads)
+        - Graph Engine (graph construction/traversal)
+        - Analysis Engine (hypothesis generation)
+        - TUI (rendering/navigation)
+        - CLI (command execution)
+        - Startup time
+        - Memory usage
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Performance Issue Description
+      description: Describe the performance problem you're experiencing.
+      placeholder: "When monitoring a process that spawns 100+ children, the collector CPU usage exceeds 50%..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Metrics / Measurements
+      description: Provide concrete measurements (CPU%, memory, latency, throughput, etc.)
+      placeholder: |
+        - Collector CPU: 65% (expected < 10%)
+        - Memory: 2.5GB (expected < 500MB)
+        - Event ingestion: 500 events/sec (expected > 5000)
+        - Timeline query: 2.3s for 10k events (expected < 100ms)
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: workload
+    attributes:
+      label: Workload Description
+      description: Describe the workload that triggers the issue.
+      placeholder: |
+        - Target application: Chrome with 50 tabs
+        - Duration: 5 minutes
+        - Process count: ~200 processes
+        - Event count: ~50,000 events
+        - Collection interval: 100ms
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: Relevant configuration settings.
+      placeholder: |
+        collection_interval_ms = 100
+        max_events = 100000
+        max_memory_mb = 1024
+      render: toml
+    validations:
+      required: false
+
+  - type: textarea
+    id: profiling
+    attributes:
+      label: Profiling Data
+      description: If available, attach perf.data, flamegraph, or other profiling output.
+      placeholder: "Attached: perf.data, flamegraph.svg"
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: regression
+    attributes:
+      label: Regression Information
+      description: If this is a regression, when did it start? Which version worked correctly?
+      placeholder: "Worked in 0.1.0, regression introduced in 0.2.0"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have measured with release build (`cargo build --release`)
+          required: true
+        - label: I have provided concrete metrics
+          required: true
+        - label: I have tested with the latest main branch
+          required: false

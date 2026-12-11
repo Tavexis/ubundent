@@ -1,0 +1,124 @@
+# UBUNDENT Dependabot configuration
+# Automated dependency updates with review
+
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "ubundent/maintainers"
+    assignees:
+      - "ubundent/maintainers"
+    labels:
+      - "dependencies"
+      - "cargo"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      rust-toolchain:
+        patterns:
+          - "rust-toolchain*"
+        update-types:
+          - "version-update:semver-patch"
+      clippy:
+        patterns:
+          - "clippy*"
+        update-types:
+          - "version-update:semver-patch"
+      fmt:
+        patterns:
+          - "rustfmt*"
+        update-types:
+          - "version-update:semver-patch"
+      testing:
+        patterns:
+          - "insta"
+          - "proptest"
+          - "criterion"
+          - "predicates"
+        update-types:
+          - "version-update:semver-patch"
+      tokio:
+        patterns:
+          - "tokio*"
+        update-types:
+          - "version-update:semver-minor"
+      cli:
+        patterns:
+          - "clap*"
+        update-types:
+          - "version-update:semver-minor"
+      database:
+        patterns:
+          - "rusqlite*"
+          - "sqlx*"
+        update-types:
+          - "version-update:semver-minor"
+      serialization:
+        patterns:
+          - "serde*"
+        update-types:
+          - "version-update:semver-minor"
+      tracing:
+        patterns:
+          - "tracing*"
+        update-types:
+          - "version-update:semver-minor"
+      ui:
+        patterns:
+          - "ratatui*"
+          - "crossterm*"
+        update-types:
+          - "version-update:semver-minor"
+      system:
+        patterns:
+          - "procfs*"
+          - "procinfo*"
+          - "nix*"
+        update-types:
+          - "version-update:semver-minor"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "ubundent/maintainers"
+    assignees:
+      - "ubundent/maintainers"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "chore(ci)"
+      include: "scope"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "ubundent/maintainers"
+    assignees:
+      - "ubundent/maintainers"
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(docker)"
+      include: "scope"

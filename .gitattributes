@@ -1,0 +1,79 @@
+# UBUNDENT Git attributes
+# Auto-detect text files and normalize line endings
+* text=auto eol=lf
+
+# Explicitly declare text files
+*.rs text diff=rust
+*.toml text
+*.md text
+*.txt text
+*.json text
+*.yaml text
+*.yml text
+*.sh text
+*.bash text
+*.zsh text
+*.py text
+*.js text
+*.ts text
+*.jsx text
+*.tsx text
+*.html text
+*.css text
+*.scss text
+*.sql text
+*.ini text
+*.cfg text
+*.conf text
+*.config text
+Dockerfile text
+*.dockerfile text
+Makefile text
+.editorconfig text
+.gitignore text
+.gitattributes text
+.gitmodules text
+LICENSE text
+README.md text
+CHANGELOG.md text
+CONTRIBUTING.md text
+SECURITY.md text
+CODE_OF_CONDUCT.md text
+rustfmt.toml text
+clippy.toml text
+rust-toolchain.toml text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.otf binary
+*.pdf binary
+*.zip binary
+*.tar.gz binary
+*.tar.bz2 binary
+*.tar.xz binary
+*.rar binary
+*.7z binary
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+*.wal binary
+*.wal-shm binary
+
+# Lock files - treat as binary to avoid merge conflicts
+Cargo.lock binary
+
+# Generated files - don't diff
+target/** binary
+benches/target/** binary
+criterion/** binary
+coverage/** binary
+docs/build/** binary

@@ -1,0 +1,93 @@
+name: Documentation Issue
+description: Report missing, unclear, or incorrect documentation
+title: "[DOCS]: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for improving UBUNDENT's documentation!
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: Documentation Type
+      description: Which documentation needs improvement?
+      options:
+        - README.md
+        - CLI help text (`ubundent --help`)
+        - Command reference
+        - Configuration reference
+        - Architecture docs (docs/architecture.md)
+        - Event model docs (docs/event-model.md)
+        - Causality model docs (docs/causality-model.md)
+        - Database docs (docs/database.md)
+        - Security docs (docs/security.md)
+        - Performance docs (docs/performance.md)
+        - Contributing guide (CONTRIBUTING.md)
+        - Code comments / rustdoc
+        - Tutorial / guide
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: issue-type
+    attributes:
+      label: Issue Type
+      description: What kind of documentation issue?
+      options:
+        - Missing documentation
+        - Incorrect / outdated information
+        - Unclear / confusing explanation
+        - Missing example
+        - Typo / formatting
+        - Broken link
+        - Incomplete API documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: Where is the issue? (file, section, URL, command)
+      placeholder: "docs/architecture.md, section 'Event Collection System'"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is wrong or missing?
+      placeholder: "The configuration section doesn't mention the new `redaction_rules` option..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested Improvement
+      description: How should this be fixed? (Optional - maintainers can figure it out)
+      placeholder: "Add a new section documenting the redaction rules with examples..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Any other context, links, or references.
+      placeholder: "Related to PR #123 which added the feature..."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked if this is already documented elsewhere
+          required: true

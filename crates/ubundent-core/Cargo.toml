@@ -1,0 +1,44 @@
+[package]
+name = "ubundent-core"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+description = "UBUNDENT core domain types and shared utilities"
+repository = { workspace = true }
+readme = "../../README.md"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+bitflags = { workspace = true }
+smallvec = { workspace = true }
+indexmap = { workspace = true }
+bstr = { workspace = true }
+hex = { workspace = true }
+blake3 = { workspace = true }
+zeroize = { workspace = true }
+secrecy = { workspace = true }
+once_cell = { workspace = true }
+parking_lot = { workspace = true }
+dashmap = { workspace = true }
+crc32fast = { workspace = true }
+tracing = { workspace = true }
+regex = { workspace = true }
+atty = { workspace = true }
+directories = { workspace = true }
+dirs = { workspace = true }
+toml = { workspace = true }
+rusqlite = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+insta = { workspace = true }
+predicates = { workspace = true }
+tempfile = { workspace = true }
+
+[features]
+default = []
