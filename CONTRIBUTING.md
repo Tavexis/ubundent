@@ -1,6 +1,6 @@
 # Contributing to UBUNDENT
 
-Thank you for your interest in contributing to UBUNDENT! This guide will help you get started.
+!!!Thank you for your interest in contributing to UBUNDENT!!! This guide will help you get started.
 
 ## Table of Contents
 
@@ -428,6 +428,8 @@ See [Release Workflow](.github/workflows/release.yml) for details.
 - **Security**: See [SECURITY.md](SECURITY.md)
 
 ---
+
+Again, Thank you for contributing!
 
 ## License
 
