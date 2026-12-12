@@ -1,8 +1,8 @@
 //! Procfs scanner implementation.
 
-use ubundent_core::{CoreResult, Pid, ProcessIdentity, MonoTime};
-use procfs::process::{Process, FDTarget};
+use procfs::process::Process;
 use std::collections::HashMap;
+use ubundent_core::{CoreError, CoreResult, MonoTime, Pid, ProcessIdentity, ProcessState};
 
 /// Procfs scanner for process observation.
 pub struct ProcfsScanner {
@@ -18,18 +18,15 @@ impl ProcfsScanner {
             .trim()
             .to_string();
 
-        Self {
-            boot_id,
-            last_seen: HashMap::new(),
-        }
+        Self { boot_id, last_seen: HashMap::new() }
     }
 
     /// Scan all processes.
     pub fn scan(&mut self) -> CoreResult<Vec<ProcessSnapshot>> {
         let mut snapshots = Vec::new();
 
-        for entry in std::fs::read_dir("/proc")? {
-            let entry = entry?;
+        for entry in std::fs::read_dir("/proc").map_err(|e| CoreError::Io { source: e })? {
+            let entry = entry.map_err(|e| CoreError::Io { source: e })?;
             let name = entry.file_name();
             let name_str = name.to_string_lossy();
 
@@ -46,25 +43,41 @@ impl ProcfsScanner {
     }
 
     /// Convert procfs process to snapshot.
-    fn process_to_snapshot(&self, process: Process) -> CoreResult<ProcessSnapshot> {
-        let stat = process.stat()?;
+    fn process_to_snapshot(
+        &self,
+        process: Process,
+    ) -> CoreResult<ProcessSnapshot> {
+        let stat = process
+            .stat()
+            .map_err(|e| CoreError::other(format!("procfs stat error: {}", e)))?;
         let pid = Pid::new(stat.pid);
 
         let start_time = MonoTime::from_nanos((stat.starttime as u64) * 1_000_000); // Convert to nanoseconds
 
-        let identity = ProcessIdentity::new(
-            pid,
-            start_time,
-            ubundent_core::BootId::new(self.boot_id.clone()),
-        );
+        let identity =
+            ProcessIdentity::new(pid, start_time, ubundent_core::BootId::new(self.boot_id.clone()));
+
+        // Convert process state from procfs char to our ProcessState enum
+        let state = ProcessState::from_char(stat.state);
+
+        // Convert environment from OsString to String
+        let environ = process
+            .environ()
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(k, v)| {
+                k.to_str()
+                    .and_then(|ks| v.to_str().map(|vs| (ks.to_string(), vs.to_string())))
+            })
+            .collect();
 
         Ok(ProcessSnapshot {
             identity,
-            state: stat.state.into(),
+            state,
             ppid: stat.ppid,
             cmdline: process.cmdline().unwrap_or_default(),
             cwd: process.cwd().ok(),
-            environ: process.environ().unwrap_or_default().into_iter().collect(),
+            environ,
         })
     }
 }

@@ -106,47 +106,49 @@ pub enum CoreError {
 
 impl CoreError {
     /// Create an invalid ID error.
-    pub fn invalid_id(kind: &'static str, value: impl Into<String>) -> Self {
-        Self::InvalidId {
-            kind,
-            value: value.into(),
-        }
+    pub fn invalid_id(
+        kind: &'static str,
+        value: impl Into<String>,
+    ) -> Self {
+        Self::InvalidId { kind, value: value.into() }
     }
 
     /// Create a validation error.
-    pub fn validation(message: impl Into<String>, field: Option<impl Into<String>>) -> Self {
-        Self::Validation {
-            message: message.into(),
-            field: field.map(Into::into),
-        }
+    pub fn validation(
+        message: impl Into<String>,
+        field: Option<impl Into<String>>,
+    ) -> Self {
+        Self::Validation { message: message.into(), field: field.map(Into::into) }
     }
 
     /// Create a configuration error.
     pub fn configuration(message: impl Into<String>) -> Self {
-        Self::Configuration {
-            message: message.into(),
-        }
+        Self::Configuration { message: message.into() }
     }
 
     /// Create a generic error.
     pub fn other(message: impl Into<String>) -> Self {
-        Self::Other {
-            message: message.into(),
-        }
+        Self::Other { message: message.into() }
     }
 }
 
 /// Trait for converting to CoreError with context.
 pub trait IntoCoreError<T> {
     /// Convert with additional context.
-    fn with_context(self, context: impl fmt::Display) -> CoreResult<T>;
+    fn with_context(
+        self,
+        context: impl fmt::Display,
+    ) -> CoreResult<T>;
 }
 
 impl<T, E> IntoCoreError<T> for Result<T, E>
 where
     E: fmt::Display + Send + Sync + 'static,
 {
-    fn with_context(self, context: impl fmt::Display) -> CoreResult<T> {
+    fn with_context(
+        self,
+        context: impl fmt::Display,
+    ) -> CoreResult<T> {
         self.map_err(|e| CoreError::other(format!("{}: {}", context, e)))
     }
 }
@@ -154,11 +156,17 @@ where
 /// Extension trait for adding context to anyhow errors.
 pub trait CoreContext<T> {
     /// Add context to the error.
-    fn context_core(self, context: impl fmt::Display) -> CoreResult<T>;
+    fn context_core(
+        self,
+        context: impl fmt::Display,
+    ) -> CoreResult<T>;
 }
 
 impl<T> CoreContext<T> for anyhow::Result<T> {
-    fn context_core(self, context: impl fmt::Display) -> CoreResult<T> {
+    fn context_core(
+        self,
+        context: impl fmt::Display,
+    ) -> CoreResult<T> {
         self.map_err(|e| CoreError::other(format!("{}: {}", context, e)))
     }
 }

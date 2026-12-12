@@ -1,15 +1,19 @@
 //! Output formatting for CLI.
 
-use comfy_table::{Table, Cell, Attribute, Color};
+use comfy_table::{Attribute, Cell, Color, Table};
 use serde_json;
-use std::io::{self, Write};
-use ubundent_core::{Investigation, Event, EventId, Hypothesis, OutputFormat, ColorMode};
+use ubundent_core::{ColorMode, Event, Hypothesis, Investigation, OutputFormat};
 
 /// Format investigations as a table.
-pub fn format_investigations(investigations: &[Investigation], format: OutputFormat, color_mode: ColorMode) -> String {
+pub fn format_investigations(
+    investigations: &[Investigation],
+    format: OutputFormat,
+    color_mode: ColorMode,
+) -> String {
     match format {
         OutputFormat::Json => serde_json::to_string_pretty(investigations).unwrap_or_default(),
-        OutputFormat::JsonLines => investigations.iter()
+        OutputFormat::JsonLines => investigations
+            .iter()
             .map(|inv| serde_json::to_string(inv).unwrap_or_default())
             .collect::<Vec<_>>()
             .join("\n"),
@@ -22,7 +26,16 @@ pub fn format_investigations(investigations: &[Investigation], format: OutputFor
         }
         OutputFormat::Table => {
             let mut table = Table::new();
-            table.set_header(vec!["ID", "Name", "Target", "Started", "Events", "Processes", "Status", "Quality"]);
+            table.set_header(vec![
+                "ID",
+                "Name",
+                "Target",
+                "Started",
+                "Events",
+                "Processes",
+                "Status",
+                "Quality",
+            ]);
 
             for inv in investigations {
                 let color = if color_mode.should_colorize() {
@@ -49,7 +62,11 @@ pub fn format_investigations(investigations: &[Investigation], format: OutputFor
 }
 
 /// Format a single investigation.
-pub fn format_investigation(investigation: &Investigation, format: OutputFormat, color_mode: ColorMode) -> String {
+pub fn format_investigation(
+    investigation: &Investigation,
+    format: OutputFormat,
+    _color_mode: ColorMode,
+) -> String {
     match format {
         OutputFormat::Json => serde_json::to_string_pretty(investigation).unwrap_or_default(),
         OutputFormat::JsonLines => serde_json::to_string(investigation).unwrap_or_default(),
@@ -68,9 +85,27 @@ pub fn format_investigation(investigation: &Investigation, format: OutputFormat,
                 ("Target", investigation.target.command_line()),
                 ("Started (wall)", investigation.started_at.to_display()),
                 ("Started (mono)", investigation.started_mono.to_string()),
-                ("Ended (wall)", investigation.ended_at.map(|t| t.to_display()).unwrap_or_else(|| "running".to_string())),
-                ("Ended (mono)", investigation.ended_mono.map(|t| t.to_string()).unwrap_or_else(|| "running".to_string())),
-                ("Exit Status", investigation.exit_status.map(|s| format!("{}", s)).unwrap_or_else(|| "N/A".to_string())),
+                (
+                    "Ended (wall)",
+                    investigation
+                        .ended_at
+                        .map(|t| t.to_display())
+                        .unwrap_or_else(|| "running".to_string()),
+                ),
+                (
+                    "Ended (mono)",
+                    investigation
+                        .ended_mono
+                        .map(|t| t.to_string())
+                        .unwrap_or_else(|| "running".to_string()),
+                ),
+                (
+                    "Exit Status",
+                    investigation
+                        .exit_status
+                        .map(|s| format!("{}", s))
+                        .unwrap_or_else(|| "N/A".to_string()),
+                ),
                 ("Events", investigation.event_count.to_string()),
                 ("Processes", investigation.process_count.to_string()),
                 ("Quality", format!("{}", investigation.quality)),
@@ -90,10 +125,15 @@ pub fn format_investigation(investigation: &Investigation, format: OutputFormat,
 }
 
 /// Format events as a table.
-pub fn format_events(events: &[Event], format: OutputFormat, color_mode: ColorMode) -> String {
+pub fn format_events(
+    events: &[Event],
+    format: OutputFormat,
+    color_mode: ColorMode,
+) -> String {
     match format {
         OutputFormat::Json => serde_json::to_string_pretty(events).unwrap_or_default(),
-        OutputFormat::JsonLines => events.iter()
+        OutputFormat::JsonLines => events
+            .iter()
             .map(|e| serde_json::to_string(e).unwrap_or_default())
             .collect::<Vec<_>>()
             .join("\n"),
@@ -112,7 +152,11 @@ pub fn format_events(events: &[Event], format: OutputFormat, color_mode: ColorMo
                 let time_str = event.timestamp_wall.to_display();
                 let type_str = event.event_type.short_name().to_string();
                 let id_str = event.id.short();
-                let process_str = event.process.as_ref().map(|p| p.to_string()).unwrap_or_default();
+                let process_str = event
+                    .process
+                    .as_ref()
+                    .map(|p| p.to_string())
+                    .unwrap_or_default();
                 let desc = event.short_description();
 
                 table.add_row(vec![
@@ -130,10 +174,15 @@ pub fn format_events(events: &[Event], format: OutputFormat, color_mode: ColorMo
 }
 
 /// Format hypotheses as a table.
-pub fn format_hypotheses(hypotheses: &[Hypothesis], format: OutputFormat, color_mode: ColorMode) -> String {
+pub fn format_hypotheses(
+    hypotheses: &[Hypothesis],
+    format: OutputFormat,
+    color_mode: ColorMode,
+) -> String {
     match format {
         OutputFormat::Json => serde_json::to_string_pretty(hypotheses).unwrap_or_default(),
-        OutputFormat::JsonLines => hypotheses.iter()
+        OutputFormat::JsonLines => hypotheses
+            .iter()
             .map(|h| serde_json::to_string(h).unwrap_or_default())
             .collect::<Vec<_>>()
             .join("\n"),
@@ -146,12 +195,19 @@ pub fn format_hypotheses(hypotheses: &[Hypothesis], format: OutputFormat, color_
         }
         OutputFormat::Table => {
             let mut table = Table::new();
-            table.set_header(vec!["ID", "Confidence", "Description", "Supporting", "Contradicting"]);
+            table.set_header(vec![
+                "ID",
+                "Confidence",
+                "Description",
+                "Supporting",
+                "Contradicting",
+            ]);
 
             for h in hypotheses {
                 let conf_color = if color_mode.should_colorize() {
                     match h.confidence {
-                        ubundent_core::Confidence::Strong | ubundent_core::Confidence::Established => Color::Green,
+                        ubundent_core::Confidence::Strong
+                        | ubundent_core::Confidence::Established => Color::Green,
                         ubundent_core::Confidence::Moderate => Color::Yellow,
                         ubundent_core::Confidence::Weak => Color::Blue,
                         _ => Color::Red,
@@ -162,7 +218,9 @@ pub fn format_hypotheses(hypotheses: &[Hypothesis], format: OutputFormat, color_
 
                 table.add_row(vec![
                     Cell::new(h.id.short()),
-                    Cell::new(h.confidence.short_name()).fg(conf_color).add_attribute(Attribute::Bold),
+                    Cell::new(h.confidence.short_name())
+                        .fg(conf_color)
+                        .add_attribute(Attribute::Bold),
                     Cell::new(&h.description),
                     Cell::new(h.supporting_evidence.len().to_string()),
                     Cell::new(h.contradicting_evidence.len().to_string()),
@@ -219,7 +277,11 @@ impl From<&Event> for EventCsv {
             investigation_id: event.investigation_id.to_string(),
             timestamp: event.timestamp_wall.to_rfc3339(),
             event_type: format!("{}", event.event_type),
-            process: event.process.as_ref().map(|p| p.to_string()).unwrap_or_default(),
+            process: event
+                .process
+                .as_ref()
+                .map(|p| p.to_string())
+                .unwrap_or_default(),
             description: event.short_description(),
         }
     }

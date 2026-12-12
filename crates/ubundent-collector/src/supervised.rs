@@ -13,15 +13,15 @@ pub struct SupervisedExecution {
 impl SupervisedExecution {
     /// Create a new supervised execution.
     pub fn new(investigation_id: InvestigationId) -> Self {
-        Self {
-            child: None,
-            investigation_id,
-            root_pid: Pid::new(0),
-        }
+        Self { child: None, investigation_id, root_pid: Pid::new(0) }
     }
 
     /// Spawn a process under supervision.
-    pub fn spawn(&mut self, program: &str, args: &[String]) -> CoreResult<Pid> {
+    pub fn spawn(
+        &mut self,
+        program: &str,
+        args: &[String],
+    ) -> CoreResult<Pid> {
         let mut cmd = Command::new(program);
         cmd.args(args)
             .stdin(Stdio::piped())

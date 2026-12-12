@@ -1,12 +1,16 @@
 //! CLI command definitions.
 
-use clap::{Parser, Subcommand, Args};
+use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 use ubundent_core::{InvestigationId, OutputFormat};
 
 /// Main CLI structure.
 #[derive(Parser, Debug)]
-#[command(name = "ubundent", version, about = "Linux execution investigation and causal debugging system")]
+#[command(
+    name = "ubundent",
+    version,
+    about = "Linux execution investigation and causal debugging system"
+)]
 pub struct Cli {
     /// Configuration file path
     #[arg(short = 'c', long = "config", global = true)]
@@ -307,4 +311,95 @@ pub struct ConfigArgs {
 pub enum ConfigSubcommand {
     /// Show current configuration
     Show,
+}
+
+/// Run the CLI with the parsed arguments.
+pub fn run_cli(cli: Cli) -> anyhow::Result<()> {
+    use ubundent_core::{ColorMode, Config, OutputFormat};
+
+    // Load configuration
+    let config_path = cli.config.as_deref();
+    let config = Config::load_with_env(config_path)?;
+
+    // Determine output format
+    let _output_format = if cli.json {
+        OutputFormat::Json
+    } else {
+        config.output.default_format
+    };
+
+    // Determine color mode
+    let _color_mode = if cli.no_color {
+        ColorMode::Never
+    } else {
+        config.output.color
+    };
+
+    // Handle commands
+    match cli.command {
+        Commands::Run(args) => {
+            println!("Run command not yet implemented");
+            println!("Program: {:?}", args.program);
+            println!("Interval: {}ms", args.interval_ms);
+        }
+        Commands::Investigate(args) => match args.subcommand {
+            InvestigateSubcommand::List(_list_args) => {
+                println!("List investigations not yet implemented");
+            }
+            InvestigateSubcommand::Show(show_args) => {
+                println!("Show investigation not yet implemented: {}", show_args.id);
+            }
+            InvestigateSubcommand::Analyze(analyze_args) => {
+                println!("Analyze investigation not yet implemented: {}", analyze_args.id);
+            }
+            InvestigateSubcommand::Compare(compare_args) => {
+                println!(
+                    "Compare investigations not yet implemented: {} vs {}",
+                    compare_args.id1, compare_args.id2
+                );
+            }
+            InvestigateSubcommand::Delete(delete_args) => {
+                println!("Delete investigation not yet implemented: {}", delete_args.id);
+            }
+            InvestigateSubcommand::Reanalyze(reanalyze_args) => {
+                println!("Reanalyze investigation not yet implemented: {}", reanalyze_args.id);
+            }
+        },
+        Commands::Timeline(args) => {
+            println!("Timeline not yet implemented for investigation: {}", args.id);
+        }
+        Commands::Graph(args) => {
+            println!("Graph not yet implemented for investigation: {}", args.id);
+        }
+        Commands::Evidence(args) => {
+            println!("Evidence not yet implemented for investigation: {}", args.id);
+        }
+        Commands::Export(args) => {
+            println!("Export not yet implemented for investigation: {}", args.id);
+        }
+        Commands::Tui(args) => {
+            println!("TUI not yet implemented");
+            if let Some(inv_id) = args.investigation {
+                println!("Investigation: {}", inv_id);
+            }
+        }
+        Commands::Doctor => {
+            println!("Doctor command not yet implemented");
+        }
+        Commands::Config(config_args) => match config_args.subcommand {
+            ConfigSubcommand::Show => {
+                println!("Configuration:");
+                println!("  Database: {}", config.database.path.display());
+                println!("  Collection interval: {}ms", config.collection.interval_ms);
+                println!("  Max events: {}", config.collection.max_events);
+                println!("  Log level: {}", config.logging.level);
+                println!("  Output format: {:?}", config.output.default_format);
+            }
+        },
+        Commands::Version => {
+            println!("UBUNDENT v{}", env!("CARGO_PKG_VERSION"));
+        }
+    }
+
+    Ok(())
 }

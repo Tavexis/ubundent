@@ -1,13 +1,13 @@
 //! Investigation types and configuration.
 
-use std::collections::HashMap;
-use std::fmt;
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::identity::InvestigationId;
 use crate::provenance::ObservationQuality;
 use crate::time::WallTime;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fmt;
 
 /// Target application specification.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -26,14 +26,11 @@ pub struct TargetApplication {
 
 impl TargetApplication {
     /// Create new target application.
-    pub fn new(command: impl Into<String>, args: Vec<String>) -> Self {
-        Self {
-            command: command.into(),
-            args,
-            cwd: None,
-            env: HashMap::new(),
-            name: None,
-        }
+    pub fn new(
+        command: impl Into<String>,
+        args: Vec<String>,
+    ) -> Self {
+        Self { command: command.into(), args, cwd: None, env: HashMap::new(), name: None }
     }
 
     /// Get full command line for display.
@@ -46,13 +43,20 @@ impl TargetApplication {
     /// Get short name for display.
     pub fn short_name(&self) -> String {
         self.name.clone().unwrap_or_else(|| {
-            self.command.split('/').next_back().unwrap_or(&self.command).to_string()
+            self.command
+                .split('/')
+                .next_back()
+                .unwrap_or(&self.command)
+                .to_string()
         })
     }
 }
 
 impl fmt::Display for TargetApplication {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.command_line())
     }
 }
@@ -116,16 +120,19 @@ impl CollectionConfig {
         }
         // Validate regex patterns
         for pattern in &self.redaction_patterns {
-            regex::Regex::new(pattern)
-                .map_err(|e| CoreError::configuration(format!("invalid redaction pattern '{}': {}", pattern, e)))?;
+            regex::Regex::new(pattern).map_err(|e| {
+                CoreError::configuration(format!("invalid redaction pattern '{}': {}", pattern, e))
+            })?;
         }
         for pattern in &self.include_patterns {
-            regex::Regex::new(pattern)
-                .map_err(|e| CoreError::configuration(format!("invalid include pattern '{}': {}", pattern, e)))?;
+            regex::Regex::new(pattern).map_err(|e| {
+                CoreError::configuration(format!("invalid include pattern '{}': {}", pattern, e))
+            })?;
         }
         for pattern in &self.exclude_patterns {
-            regex::Regex::new(pattern)
-                .map_err(|e| CoreError::configuration(format!("invalid exclude pattern '{}': {}", pattern, e)))?;
+            regex::Regex::new(pattern).map_err(|e| {
+                CoreError::configuration(format!("invalid exclude pattern '{}': {}", pattern, e))
+            })?;
         }
         Ok(())
     }
@@ -161,7 +168,10 @@ impl AnalysisStatus {
 }
 
 impl fmt::Display for AnalysisStatus {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -258,19 +268,29 @@ impl Investigation {
     }
 
     /// Update process count.
-    pub fn set_process_count(&mut self, count: u64) {
+    pub fn set_process_count(
+        &mut self,
+        count: u64,
+    ) {
         self.process_count = count;
         self.updated_at = Utc::now();
     }
 
     /// Update quality assessment.
-    pub fn set_quality(&mut self, quality: ObservationQuality) {
+    pub fn set_quality(
+        &mut self,
+        quality: ObservationQuality,
+    ) {
         self.quality = quality;
         self.updated_at = Utc::now();
     }
 
     /// Update analysis status.
-    pub fn set_analysis_status(&mut self, status: AnalysisStatus, version: Option<String>) {
+    pub fn set_analysis_status(
+        &mut self,
+        status: AnalysisStatus,
+        version: Option<String>,
+    ) {
         self.analysis_status = status;
         self.analysis_version = version;
         self.updated_at = Utc::now();
@@ -278,7 +298,8 @@ impl Investigation {
 
     /// Get investigation duration (wall-clock).
     pub fn duration_wall(&self) -> Option<chrono::Duration> {
-        self.ended_at.map(|end| end.inner() - self.started_at.inner())
+        self.ended_at
+            .map(|end| end.inner() - self.started_at.inner())
     }
 
     /// Get investigation duration (monotonic).
@@ -293,7 +314,9 @@ impl Investigation {
 
     /// Get display name.
     pub fn display_name(&self) -> String {
-        self.name.clone().unwrap_or_else(|| self.target.short_name())
+        self.name
+            .clone()
+            .unwrap_or_else(|| self.target.short_name())
     }
 
     /// Get short ID for display.
@@ -303,7 +326,10 @@ impl Investigation {
 }
 
 impl fmt::Display for Investigation {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(
             f,
             "Investigation {} ({}) - {} events, {} processes",
@@ -391,32 +417,48 @@ impl InvestigationFilter {
     }
 
     /// Set date range.
-    pub fn with_date_range(mut self, from: Option<DateTime<Utc>>, to: Option<DateTime<Utc>>) -> Self {
+    pub fn with_date_range(
+        mut self,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+    ) -> Self {
         self.from = from;
         self.to = to;
         self
     }
 
     /// Set application filter.
-    pub fn with_application(mut self, app: impl Into<String>) -> Self {
+    pub fn with_application(
+        mut self,
+        app: impl Into<String>,
+    ) -> Self {
         self.application = Some(app.into());
         self
     }
 
     /// Set exit status filter.
-    pub fn with_exit_status(mut self, status: crate::event::ExitStatus) -> Self {
+    pub fn with_exit_status(
+        mut self,
+        status: crate::event::ExitStatus,
+    ) -> Self {
         self.exit_status = Some(status);
         self
     }
 
     /// Set limit.
-    pub fn with_limit(mut self, limit: usize) -> Self {
+    pub fn with_limit(
+        mut self,
+        limit: usize,
+    ) -> Self {
         self.limit = Some(limit);
         self
     }
 
     /// Set offset.
-    pub fn with_offset(mut self, offset: usize) -> Self {
+    pub fn with_offset(
+        mut self,
+        offset: usize,
+    ) -> Self {
         self.offset = Some(offset);
         self
     }
@@ -425,7 +467,7 @@ impl InvestigationFilter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::time::{WallTime, MonoTime};
+    use crate::time::{MonoTime, WallTime};
 
     #[test]
     fn test_target_application() {

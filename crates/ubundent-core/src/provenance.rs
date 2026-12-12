@@ -2,9 +2,9 @@
 //!
 //! Distinguishes between directly observed facts and derived/inferred information.
 
-use std::fmt;
-use serde::{Deserialize, Serialize};
 use crate::identity::EventId;
+use serde::{Deserialize, Serialize};
+use std::fmt;
 
 /// Provenance of an event or relationship.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -43,7 +43,10 @@ impl Provenance {
 }
 
 impl fmt::Display for Provenance {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -92,7 +95,10 @@ impl CollectionSource {
 }
 
 impl fmt::Display for CollectionSource {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -148,7 +154,10 @@ impl ObservationQuality {
 }
 
 impl fmt::Display for ObservationQuality {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -190,7 +199,11 @@ impl ProvenanceMeta {
     }
 
     /// Create inferred provenance.
-    pub fn inferred(algorithm_version: String, supporting_events: Vec<EventId>, confidence: Confidence) -> Self {
+    pub fn inferred(
+        algorithm_version: String,
+        supporting_events: Vec<EventId>,
+        confidence: Confidence,
+    ) -> Self {
         Self {
             provenance: Provenance::Inferred,
             source: None,
@@ -299,7 +312,10 @@ impl Confidence {
 }
 
 impl fmt::Display for Confidence {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -323,26 +339,35 @@ pub struct EvidenceRef {
 
 impl EvidenceRef {
     /// Create a new evidence reference.
-    pub fn new(event_id: EventId, role: EvidenceRole, weight: f32) -> Self {
-        Self {
-            event_id,
-            role,
-            weight: weight.clamp(0.0, 1.0),
-        }
+    pub fn new(
+        event_id: EventId,
+        role: EvidenceRole,
+        weight: f32,
+    ) -> Self {
+        Self { event_id, role, weight: weight.clamp(0.0, 1.0) }
     }
 
     /// Create supporting evidence.
-    pub fn supports(event_id: EventId, weight: f32) -> Self {
+    pub fn supports(
+        event_id: EventId,
+        weight: f32,
+    ) -> Self {
         Self::new(event_id, EvidenceRole::Supports, weight)
     }
 
     /// Create contradicting evidence.
-    pub fn contradicts(event_id: EventId, weight: f32) -> Self {
+    pub fn contradicts(
+        event_id: EventId,
+        weight: f32,
+    ) -> Self {
         Self::new(event_id, EvidenceRole::Contradicts, weight)
     }
 
     /// Create contextual evidence.
-    pub fn context(event_id: EventId, weight: f32) -> Self {
+    pub fn context(
+        event_id: EventId,
+        weight: f32,
+    ) -> Self {
         Self::new(event_id, EvidenceRole::Context, weight)
     }
 }
@@ -371,7 +396,10 @@ impl EvidenceRole {
 }
 
 impl fmt::Display for EvidenceRole {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -412,11 +440,8 @@ mod tests {
         assert!(!meta.is_inferred());
 
         let event_id = EventId::new();
-        let meta = ProvenanceMeta::inferred(
-            "1.0.0".to_string(),
-            vec![event_id],
-            Confidence::Moderate,
-        );
+        let meta =
+            ProvenanceMeta::inferred("1.0.0".to_string(), vec![event_id], Confidence::Moderate);
         assert!(!meta.is_observed());
         assert!(meta.is_inferred());
         assert_eq!(meta.algorithm_version, Some("1.0.0".to_string()));

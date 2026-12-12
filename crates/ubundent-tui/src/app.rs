@@ -1,16 +1,12 @@
 //! TUI application main loop.
 
-use ratatui::{
-    backend::CrosstermBackend,
-    Terminal,
-};
 use crossterm::{
-    execute,
-    terminal::{enable_raw_mode, disable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
     event::{self, Event, KeyCode, KeyEvent},
+    execute,
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
+use ratatui::{backend::CrosstermBackend, widgets::Paragraph, Terminal};
 use std::io::{self, Stdout};
-use std::time::Duration;
 use ubundent_core::InvestigationId;
 
 /// TUI application state.
@@ -78,14 +74,14 @@ impl Default for App {
 impl App {
     /// Create a new app.
     pub fn new(investigation_id: Option<InvestigationId>) -> Self {
-        Self {
-            investigation_id,
-            ..Default::default()
-        }
+        Self { investigation_id, ..Default::default() }
     }
 
     /// Run the application.
-    pub fn run(&mut self, terminal: &mut Terminal<CrosstermBackend<Stdout>>) -> io::Result<()> {
+    pub fn run(
+        &mut self,
+        terminal: &mut Terminal<CrosstermBackend<Stdout>>,
+    ) -> io::Result<()> {
         while !self.should_quit {
             terminal.draw(|frame| self.draw(frame))?;
 
@@ -97,7 +93,10 @@ impl App {
     }
 
     /// Handle key events.
-    fn handle_key(&mut self, key: KeyEvent) {
+    fn handle_key(
+        &mut self,
+        key: KeyEvent,
+    ) {
         match key.code {
             KeyCode::Char('q') | KeyCode::Esc => self.should_quit = true,
             KeyCode::Tab => self.next_tab(),
@@ -110,41 +109,56 @@ impl App {
 
     /// Switch to next tab.
     fn next_tab(&mut self) {
-        let current_idx = self.tabs.iter().position(|&t| t == self.current_tab).unwrap_or(0);
+        let current_idx = self
+            .tabs
+            .iter()
+            .position(|&t| t == self.current_tab)
+            .unwrap_or(0);
         self.current_tab = self.tabs[(current_idx + 1) % self.tabs.len()];
     }
 
     /// Switch to previous tab.
     fn prev_tab(&mut self) {
-        let current_idx = self.tabs.iter().position(|&t| t == self.current_tab).unwrap_or(0);
+        let current_idx = self
+            .tabs
+            .iter()
+            .position(|&t| t == self.current_tab)
+            .unwrap_or(0);
         let len = self.tabs.len();
         self.current_tab = self.tabs[(current_idx + len - 1) % len];
     }
 
     /// Draw the UI.
-    fn draw(&self, frame: &mut ratatui::Frame) {
-        use ratatui::layout::{Constraint, Direction, Layout, Rect};
-        use ratatui::widgets::{Block, Borders, Tabs, Paragraph};
-        use ratatui::style::{Style, Color};
+    fn draw(
+        &self,
+        frame: &mut ratatui::Frame,
+    ) {
+        use ratatui::layout::{Constraint, Direction, Layout};
+        use ratatui::style::{Color, Style};
         use ratatui::text::{Line, Span};
+        use ratatui::widgets::{Block, Borders, Tabs};
 
-        let size = frame.size();
+        let size = frame.area();
 
         // Create layout
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(3),  // Header with tabs
-                Constraint::Min(10),    // Content
-                Constraint::Length(1),  // Status bar
+                Constraint::Length(3), // Header with tabs
+                Constraint::Min(10),   // Content
+                Constraint::Length(1), // Status bar
             ])
             .split(size);
 
         // Draw tabs
-        let tab_titles: Vec<Line> = self.tabs.iter()
+        let tab_titles: Vec<Line> = self
+            .tabs
+            .iter()
             .map(|tab| {
                 let style = if *tab == self.current_tab {
-                    Style::default().fg(Color::Yellow).add_modifier(ratatui::style::Modifier::BOLD)
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(ratatui::style::Modifier::BOLD)
                 } else {
                     Style::default().fg(Color::White)
                 };
@@ -154,9 +168,18 @@ impl App {
 
         let tabs_widget = Tabs::new(tab_titles)
             .block(Block::default().borders(Borders::ALL).title("UBUNDENT"))
-            .select(self.tabs.iter().position(|&t| t == self.current_tab).unwrap_or(0))
+            .select(
+                self.tabs
+                    .iter()
+                    .position(|&t| t == self.current_tab)
+                    .unwrap_or(0),
+            )
             .style(Style::default().fg(Color::White))
-            .highlight_style(Style::default().fg(Color::Yellow).add_modifier(ratatui::style::Modifier::BOLD));
+            .highlight_style(
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            );
 
         frame.render_widget(tabs_widget, chunks[0]);
 
@@ -176,7 +199,9 @@ impl App {
         // Draw status bar
         let status = Paragraph::new(format!(
             "Investigation: {} | Events: 0 | Processes: 0 | Tab: {} | [q] Quit [Tab] Switch",
-            self.investigation_id.map(|id| id.short()).unwrap_or_else(|| "none".to_string()),
+            self.investigation_id
+                .map(|id| id.short())
+                .unwrap_or_else(|| "none".to_string()),
             self.current_tab.title()
         ))
         .block(Block::default().borders(Borders::ALL))
@@ -186,20 +211,25 @@ impl App {
     }
 
     /// Draw overview tab.
-    fn draw_overview(&self) -> Paragraph {
+    fn draw_overview(&self) -> Paragraph<'_> {
+        use ratatui::style::{Color, Style};
         use ratatui::text::{Line, Span};
-        use ratatui::style::{Style, Color};
 
         let lines = vec![
-            Line::from(vec![
-                Span::styled("UBUNDENT Investigation Overview", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "UBUNDENT Investigation Overview",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from(vec![
                 Span::styled("Investigation: ", Style::default().fg(Color::Gray)),
                 Span::styled(
-                    self.investigation_id.map(|id| id.to_string()).unwrap_or_else(|| "None selected".to_string()),
-                    Style::default().fg(Color::White)
+                    self.investigation_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "None selected".to_string()),
+                    Style::default().fg(Color::White),
                 ),
             ]),
             Line::from(""),
@@ -207,7 +237,11 @@ impl App {
         ];
 
         Paragraph::new(lines)
-            .block(ratatui::widgets::Block::default().borders(ratatui::widgets::Borders::ALL).title("Overview"))
+            .block(
+                ratatui::widgets::Block::default()
+                    .borders(ratatui::widgets::Borders::ALL)
+                    .title("Overview"),
+            )
             .style(Style::default().fg(Color::White))
     }
 }

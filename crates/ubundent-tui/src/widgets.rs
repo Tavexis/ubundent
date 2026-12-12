@@ -5,7 +5,7 @@ use ratatui::{
     layout::Rect,
     style::{Color, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Widget},
+    widgets::{Block, Borders, List, ListItem, ListState, StatefulWidget, Widget},
 };
 
 /// Investigation list widget.
@@ -55,36 +55,62 @@ impl InvestigationList {
     }
 }
 
-impl Widget for &InvestigationList {
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let items: Vec<ListItem> = self.items.iter().map(|item| {
-            ListItem::new(vec![
-                Line::from(vec![
-                    Span::styled(&item.id, Style::default().fg(Color::Cyan)),
-                    Span::raw("  "),
-                    Span::styled(&item.name, Style::default().fg(Color::White).add_modifier(ratatui::style::Modifier::BOLD)),
-                ]),
-                Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled(&item.target, Style::default().fg(Color::Gray)),
-                ]),
-                Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled(&item.started, Style::default().fg(Color::Gray)),
-                    Span::raw(" | "),
-                    Span::styled(format!("{} events", item.events), Style::default().fg(Color::Blue)),
-                    Span::raw(" | "),
-                    Span::styled(format!("{} procs", item.processes), Style::default().fg(Color::Green)),
-                    Span::raw(" | "),
-                    Span::styled(&item.status, Style::default().fg(Color::Yellow)),
-                ]),
-            ])
-        }).collect();
+impl StatefulWidget for &InvestigationList {
+    type State = ListState;
 
-        List::new(items)
-            .block(Block::default().borders(Borders::ALL).title("Investigations"))
-            .highlight_style(Style::default().bg(Color::DarkGray).fg(Color::White))
-            .render(area, buf, &mut self.state.clone());
+    fn render(
+        self,
+        area: Rect,
+        buf: &mut Buffer,
+        state: &mut Self::State,
+    ) {
+        let items: Vec<ListItem> = self
+            .items
+            .iter()
+            .map(|item| {
+                ListItem::new(vec![
+                    Line::from(vec![
+                        Span::styled(&item.id, Style::default().fg(Color::Cyan)),
+                        Span::raw("  "),
+                        Span::styled(
+                            &item.name,
+                            Style::default()
+                                .fg(Color::White)
+                                .add_modifier(ratatui::style::Modifier::BOLD),
+                        ),
+                    ]),
+                    Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled(&item.target, Style::default().fg(Color::Gray)),
+                    ]),
+                    Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled(&item.started, Style::default().fg(Color::Gray)),
+                        Span::raw(" | "),
+                        Span::styled(
+                            format!("{} events", item.events),
+                            Style::default().fg(Color::Blue),
+                        ),
+                        Span::raw(" | "),
+                        Span::styled(
+                            format!("{} procs", item.processes),
+                            Style::default().fg(Color::Green),
+                        ),
+                        Span::raw(" | "),
+                        Span::styled(&item.status, Style::default().fg(Color::Yellow)),
+                    ]),
+                ])
+            })
+            .collect();
+
+        let list = List::new(items)
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .title("Investigations"),
+            )
+            .highlight_style(Style::default().bg(Color::DarkGray).fg(Color::White));
+        StatefulWidget::render(list, area, buf, state);
     }
 }
 
@@ -109,32 +135,46 @@ impl TimelineWidget {
 }
 
 impl Widget for &TimelineWidget {
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let items: Vec<ListItem> = self.events.iter().enumerate().map(|(i, event)| {
-            let style = if self.selected == Some(i) {
-                Style::default().bg(Color::DarkGray).fg(Color::White)
-            } else {
-                Style::default()
-            };
+    fn render(
+        self,
+        area: Rect,
+        buf: &mut Buffer,
+    ) {
+        let items: Vec<ListItem> = self
+            .events
+            .iter()
+            .enumerate()
+            .map(|(i, event)| {
+                let style = if self.selected == Some(i) {
+                    Style::default().bg(Color::DarkGray).fg(Color::White)
+                } else {
+                    Style::default()
+                };
 
-            ListItem::new(vec![
-                Line::from(vec![
-                    Span::styled(&event.timestamp, Style::default().fg(Color::Cyan)),
-                    Span::raw(" "),
-                    Span::styled(&event.event_type, Style::default().fg(Color::Yellow).add_modifier(ratatui::style::Modifier::BOLD)),
-                    Span::raw(" "),
-                    Span::styled(&event.process, Style::default().fg(Color::Blue)),
-                ]),
-                Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled(&event.description, Style::default().fg(Color::White)),
-                ]),
-            ]).style(style)
-        }).collect();
+                ListItem::new(vec![
+                    Line::from(vec![
+                        Span::styled(&event.timestamp, Style::default().fg(Color::Cyan)),
+                        Span::raw(" "),
+                        Span::styled(
+                            &event.event_type,
+                            Style::default()
+                                .fg(Color::Yellow)
+                                .add_modifier(ratatui::style::Modifier::BOLD),
+                        ),
+                        Span::raw(" "),
+                        Span::styled(&event.process, Style::default().fg(Color::Blue)),
+                    ]),
+                    Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled(&event.description, Style::default().fg(Color::White)),
+                    ]),
+                ])
+                .style(style)
+            })
+            .collect();
 
-        List::new(items)
-            .block(Block::default().borders(Borders::ALL).title("Timeline"))
-            .render(area, buf);
+        let list = List::new(items).block(Block::default().borders(Borders::ALL).title("Timeline"));
+        Widget::render(list, area, buf);
     }
 }
 
@@ -161,29 +201,45 @@ impl ProcessTreeWidget {
 }
 
 impl Widget for &ProcessTreeWidget {
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let items: Vec<ListItem> = self.nodes.iter().enumerate().map(|(i, node)| {
-            let indent = "  ".repeat(node.depth);
-            let style = if self.selected == Some(i) {
-                Style::default().bg(Color::DarkGray).fg(Color::White)
-            } else {
-                Style::default()
-            };
+    fn render(
+        self,
+        area: Rect,
+        buf: &mut Buffer,
+    ) {
+        let items: Vec<ListItem> = self
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, node)| {
+                let indent = "  ".repeat(node.depth);
+                let style = if self.selected == Some(i) {
+                    Style::default().bg(Color::DarkGray).fg(Color::White)
+                } else {
+                    Style::default()
+                };
 
-            ListItem::new(vec![
-                Line::from(vec![
-                    Span::styled(format!("{}PID {}", indent, node.pid), Style::default().fg(Color::Cyan)),
+                ListItem::new(vec![Line::from(vec![
+                    Span::styled(
+                        format!("{}PID {}", indent, node.pid),
+                        Style::default().fg(Color::Cyan),
+                    ),
                     Span::raw(" "),
-                    Span::styled(&node.name, Style::default().fg(Color::White).add_modifier(ratatui::style::Modifier::BOLD)),
+                    Span::styled(
+                        &node.name,
+                        Style::default()
+                            .fg(Color::White)
+                            .add_modifier(ratatui::style::Modifier::BOLD),
+                    ),
                     Span::raw(" "),
                     Span::styled(&node.state, Style::default().fg(Color::Yellow)),
-                ]),
-            ]).style(style)
-        }).collect();
+                ])])
+                .style(style)
+            })
+            .collect();
 
-        List::new(items)
-            .block(Block::default().borders(Borders::ALL).title("Process Tree"))
-            .render(area, buf);
+        let list =
+            List::new(items).block(Block::default().borders(Borders::ALL).title("Process Tree"));
+        Widget::render(list, area, buf);
     }
 }
 
@@ -209,40 +265,58 @@ impl HypothesisWidget {
 }
 
 impl Widget for &HypothesisWidget {
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let items: Vec<ListItem> = self.hypotheses.iter().enumerate().map(|(i, h)| {
-            let conf_color = match h.confidence.as_str() {
-                "Strong" | "Established" => Color::Green,
-                "Moderate" => Color::Yellow,
-                "Weak" => Color::Blue,
-                _ => Color::Red,
-            };
+    fn render(
+        self,
+        area: Rect,
+        buf: &mut Buffer,
+    ) {
+        let items: Vec<ListItem> = self
+            .hypotheses
+            .iter()
+            .enumerate()
+            .map(|(i, h)| {
+                let conf_color = match h.confidence.as_str() {
+                    "Strong" | "Established" => Color::Green,
+                    "Moderate" => Color::Yellow,
+                    "Weak" => Color::Blue,
+                    _ => Color::Red,
+                };
 
-            let style = if self.selected == Some(i) {
-                Style::default().bg(Color::DarkGray).fg(Color::White)
-            } else {
-                Style::default()
-            };
+                let style = if self.selected == Some(i) {
+                    Style::default().bg(Color::DarkGray).fg(Color::White)
+                } else {
+                    Style::default()
+                };
 
-            ListItem::new(vec![
-                Line::from(vec![
-                    Span::styled(&h.id, Style::default().fg(Color::Cyan)),
-                    Span::raw(" "),
-                    Span::styled(&h.confidence, Style::default().fg(conf_color).add_modifier(ratatui::style::Modifier::BOLD)),
-                ]),
-                Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled(&h.description, Style::default().fg(Color::White)),
-                ]),
-                Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled(format!("↑{} ↓{}", h.supporting, h.contradicting), Style::default().fg(Color::Gray)),
-                ]),
-            ]).style(style)
-        }).collect();
+                ListItem::new(vec![
+                    Line::from(vec![
+                        Span::styled(&h.id, Style::default().fg(Color::Cyan)),
+                        Span::raw(" "),
+                        Span::styled(
+                            &h.confidence,
+                            Style::default()
+                                .fg(conf_color)
+                                .add_modifier(ratatui::style::Modifier::BOLD),
+                        ),
+                    ]),
+                    Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled(&h.description, Style::default().fg(Color::White)),
+                    ]),
+                    Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled(
+                            format!("↑{} ↓{}", h.supporting, h.contradicting),
+                            Style::default().fg(Color::Gray),
+                        ),
+                    ]),
+                ])
+                .style(style)
+            })
+            .collect();
 
-        List::new(items)
-            .block(Block::default().borders(Borders::ALL).title("Hypotheses"))
-            .render(area, buf);
+        let list =
+            List::new(items).block(Block::default().borders(Borders::ALL).title("Hypotheses"));
+        Widget::render(list, area, buf);
     }
 }

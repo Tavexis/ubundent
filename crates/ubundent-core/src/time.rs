@@ -3,12 +3,12 @@
 //! Provides monotonic timestamps for duration/ordering calculations and
 //! wall-clock timestamps for human-readable display.
 
+use crate::error::{CoreError, CoreResult};
+use chrono::{DateTime, TimeZone, Utc};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 use std::ops::{Add, Sub};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use chrono::{DateTime, Utc, TimeZone};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use crate::error::{CoreError, CoreResult};
 
 /// Monotonic timestamp in nanoseconds since system boot.
 ///
@@ -57,8 +57,8 @@ impl MonoTime {
     #[cfg(target_os = "linux")]
     fn from_linux_monotonic() -> CoreResult<Self> {
         use std::fs;
-        let content = fs::read_to_string("/proc/uptime")
-            .map_err(|e| CoreError::Io { source: e })?;
+        let content =
+            fs::read_to_string("/proc/uptime").map_err(|e| CoreError::Io { source: e })?;
         let uptime_secs: f64 = content
             .split_whitespace()
             .next()
@@ -123,50 +123,74 @@ impl MonoTime {
     }
 
     /// Saturating addition.
-    pub fn saturating_add(&self, other: Duration) -> Self {
+    pub fn saturating_add(
+        &self,
+        other: Duration,
+    ) -> Self {
         Self(self.0.saturating_add(other.as_nanos() as u64))
     }
 
     /// Saturating subtraction.
-    pub fn saturating_sub(&self, other: Duration) -> Self {
+    pub fn saturating_sub(
+        &self,
+        other: Duration,
+    ) -> Self {
         Self(self.0.saturating_sub(other.as_nanos() as u64))
     }
 
     /// Difference between two monotonic times (returns Duration).
-    pub fn duration_since(&self, earlier: MonoTime) -> Duration {
+    pub fn duration_since(
+        &self,
+        earlier: MonoTime,
+    ) -> Duration {
         Duration::from_nanos(self.0.saturating_sub(earlier.0))
     }
 }
 
 impl Add<Duration> for MonoTime {
     type Output = Self;
-    fn add(self, rhs: Duration) -> Self::Output {
+    fn add(
+        self,
+        rhs: Duration,
+    ) -> Self::Output {
         Self(self.0.saturating_add(rhs.as_nanos() as u64))
     }
 }
 
 impl Sub<Duration> for MonoTime {
     type Output = Self;
-    fn sub(self, rhs: Duration) -> Self::Output {
+    fn sub(
+        self,
+        rhs: Duration,
+    ) -> Self::Output {
         Self(self.0.saturating_sub(rhs.as_nanos() as u64))
     }
 }
 
 impl Sub<MonoTime> for MonoTime {
     type Output = Duration;
-    fn sub(self, rhs: MonoTime) -> Self::Output {
+    fn sub(
+        self,
+        rhs: MonoTime,
+    ) -> Self::Output {
         Duration::from_nanos(self.0.saturating_sub(rhs.0))
     }
 }
 
 impl fmt::Display for MonoTime {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}ns", self.0)
     }
 }
 
 impl Serialize for MonoTime {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
@@ -206,21 +230,33 @@ impl WallTime {
 
     /// Create from Unix timestamp (seconds).
     pub fn from_unix_secs(secs: i64) -> Self {
-        Self(Utc.timestamp_opt(secs, 0).single().expect("valid timestamp"))
+        Self(
+            Utc.timestamp_opt(secs, 0)
+                .single()
+                .expect("valid timestamp"),
+        )
     }
 
     /// Create from Unix timestamp (milliseconds).
     pub fn from_unix_millis(millis: i64) -> Self {
         let secs = millis / 1000;
         let nanos = ((millis % 1000) * 1_000_000) as u32;
-        Self(Utc.timestamp_opt(secs, nanos).single().expect("valid timestamp"))
+        Self(
+            Utc.timestamp_opt(secs, nanos)
+                .single()
+                .expect("valid timestamp"),
+        )
     }
 
     /// Create from Unix timestamp (nanoseconds).
     pub fn from_unix_nanos(nanos: i64) -> Self {
         let secs = nanos / 1_000_000_000;
         let nanos_part = (nanos % 1_000_000_000) as u32;
-        Self(Utc.timestamp_opt(secs, nanos_part).single().expect("valid timestamp"))
+        Self(
+            Utc.timestamp_opt(secs, nanos_part)
+                .single()
+                .expect("valid timestamp"),
+        )
     }
 
     /// Create from SystemTime.
@@ -266,13 +302,19 @@ impl WallTime {
 }
 
 impl fmt::Display for WallTime {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.to_rfc3339())
     }
 }
 
 impl Serialize for WallTime {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
@@ -334,7 +376,10 @@ impl BootId {
 }
 
 impl fmt::Display for BootId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -352,27 +397,33 @@ pub struct DualTimestamp {
 
 impl DualTimestamp {
     /// Create a new dual timestamp.
-    pub fn new(wall: WallTime, mono: MonoTime, boot_id: BootId) -> Self {
+    pub fn new(
+        wall: WallTime,
+        mono: MonoTime,
+        boot_id: BootId,
+    ) -> Self {
         Self { wall, mono, boot_id }
     }
 
     /// Create current dual timestamp.
     pub fn now() -> CoreResult<Self> {
         let boot_id = BootId::current()?;
-        Ok(Self {
-            wall: WallTime::now(),
-            mono: MonoTime::now(),
-            boot_id,
-        })
+        Ok(Self { wall: WallTime::now(), mono: MonoTime::now(), boot_id })
     }
 
     /// Check if two timestamps are from the same boot session.
-    pub fn same_boot(&self, other: &DualTimestamp) -> bool {
+    pub fn same_boot(
+        &self,
+        other: &DualTimestamp,
+    ) -> bool {
         self.boot_id == other.boot_id
     }
 
     /// Compare monotonic times (only valid if same boot).
-    pub fn mono_cmp(&self, other: &DualTimestamp) -> Option<std::cmp::Ordering> {
+    pub fn mono_cmp(
+        &self,
+        other: &DualTimestamp,
+    ) -> Option<std::cmp::Ordering> {
         if self.same_boot(other) {
             Some(self.mono.cmp(&other.mono))
         } else {
@@ -430,32 +481,18 @@ mod tests {
     #[test]
     fn test_dual_timestamp_same_boot() {
         let boot_id = BootId::new("test-boot-id");
-        let t1 = DualTimestamp::new(
-            WallTime::now(),
-            MonoTime::from_millis(1000),
-            boot_id.clone(),
-        );
-        let t2 = DualTimestamp::new(
-            WallTime::now(),
-            MonoTime::from_millis(2000),
-            boot_id,
-        );
+        let t1 = DualTimestamp::new(WallTime::now(), MonoTime::from_millis(1000), boot_id.clone());
+        let t2 = DualTimestamp::new(WallTime::now(), MonoTime::from_millis(2000), boot_id);
         assert!(t1.same_boot(&t2));
         assert_eq!(t1.mono_cmp(&t2), Some(std::cmp::Ordering::Less));
     }
 
     #[test]
     fn test_dual_timestamp_different_boot() {
-        let t1 = DualTimestamp::new(
-            WallTime::now(),
-            MonoTime::from_millis(1000),
-            BootId::new("boot-1"),
-        );
-        let t2 = DualTimestamp::new(
-            WallTime::now(),
-            MonoTime::from_millis(2000),
-            BootId::new("boot-2"),
-        );
+        let t1 =
+            DualTimestamp::new(WallTime::now(), MonoTime::from_millis(1000), BootId::new("boot-1"));
+        let t2 =
+            DualTimestamp::new(WallTime::now(), MonoTime::from_millis(2000), BootId::new("boot-2"));
         assert!(!t1.same_boot(&t2));
         assert_eq!(t1.mono_cmp(&t2), None);
     }

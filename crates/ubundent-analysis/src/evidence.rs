@@ -1,7 +1,9 @@
 //! Evidence evaluation and weighting.
 
-use ubundent_core::{CoreResult, Event, EventId, EvidenceRef, EvidenceRole, Hypothesis, Confidence};
 use std::collections::HashMap;
+use ubundent_core::{
+    Confidence, CoreResult, Event, EventId, EvidenceRef, EvidenceRole, Hypothesis,
+};
 
 /// Evidence evaluator for hypotheses.
 pub struct EvidenceEvaluator {
@@ -19,10 +21,17 @@ impl EvidenceEvaluator {
     }
 
     /// Evaluate a hypothesis against all available evidence.
-    pub fn evaluate(&self, hypothesis: &mut Hypothesis) -> CoreResult<()> {
+    pub fn evaluate(
+        &self,
+        hypothesis: &mut Hypothesis,
+    ) -> CoreResult<()> {
         // For each piece of supporting evidence, validate it exists
-        hypothesis.supporting_evidence.retain(|ref_| self.events.contains_key(&ref_.event_id));
-        hypothesis.contradicting_evidence.retain(|ref_| self.events.contains_key(&ref_.event_id));
+        hypothesis
+            .supporting_evidence
+            .retain(|ref_| self.events.contains_key(&ref_.event_id));
+        hypothesis
+            .contradicting_evidence
+            .retain(|ref_| self.events.contains_key(&ref_.event_id));
 
         // Recalculate confidence based on evidence
         hypothesis.confidence = self.calculate_confidence(hypothesis);
@@ -31,11 +40,18 @@ impl EvidenceEvaluator {
     }
 
     /// Calculate confidence based on evidence.
-    fn calculate_confidence(&self, hypothesis: &Hypothesis) -> Confidence {
-        let support_weight: f32 = hypothesis.supporting_evidence.iter()
+    fn calculate_confidence(
+        &self,
+        hypothesis: &Hypothesis,
+    ) -> Confidence {
+        let support_weight: f32 = hypothesis
+            .supporting_evidence
+            .iter()
             .map(|e| e.weight)
             .sum();
-        let contradict_weight: f32 = hypothesis.contradicting_evidence.iter()
+        let contradict_weight: f32 = hypothesis
+            .contradicting_evidence
+            .iter()
             .map(|e| e.weight)
             .sum();
 
@@ -55,12 +71,15 @@ impl EvidenceEvaluator {
     }
 
     /// Find contradicting evidence for a hypothesis.
-    pub fn find_contradictions(&self, hypothesis: &Hypothesis) -> Vec<EvidenceRef> {
-        let mut contradictions = Vec::new();
+    pub fn find_contradictions(
+        &self,
+        _hypothesis: &Hypothesis,
+    ) -> Vec<EvidenceRef> {
+        let contradictions = Vec::new();
 
         // Look for events that contradict the hypothesis
         // This is a simplified implementation
-        for event in self.events.values() {
+        for _event in self.events.values() {
             // Check if event contradicts based on hypothesis type
             // For now, return empty
         }
@@ -69,8 +88,13 @@ impl EvidenceEvaluator {
     }
 
     /// Get all evidence for a hypothesis.
-    pub fn get_all_evidence(&self, hypothesis: &Hypothesis) -> Vec<&Event> {
-        hypothesis.supporting_evidence.iter()
+    pub fn get_all_evidence(
+        &self,
+        hypothesis: &Hypothesis,
+    ) -> Vec<&Event> {
+        hypothesis
+            .supporting_evidence
+            .iter()
             .filter_map(|ref_| self.events.get(&ref_.event_id))
             .collect()
     }
@@ -94,25 +118,25 @@ pub struct EvidenceLink {
 impl EvidenceChain {
     /// Create a new evidence chain.
     pub fn new(hypothesis_id: ubundent_core::HypothesisId) -> Self {
-        Self {
-            hypothesis_id,
-            links: Vec::new(),
-        }
+        Self { hypothesis_id, links: Vec::new() }
     }
 
     /// Add a link to the chain.
-    pub fn add_link(&mut self, event_id: EventId, role: EvidenceRole, weight: f32, reasoning: String) {
-        self.links.push(EvidenceLink {
-            event_id,
-            role,
-            weight,
-            reasoning,
-        });
+    pub fn add_link(
+        &mut self,
+        event_id: EventId,
+        role: EvidenceRole,
+        weight: f32,
+        reasoning: String,
+    ) {
+        self.links
+            .push(EvidenceLink { event_id, role, weight, reasoning });
     }
 
     /// Calculate total support weight.
     pub fn total_support(&self) -> f32 {
-        self.links.iter()
+        self.links
+            .iter()
             .filter(|l| l.role == EvidenceRole::Supports)
             .map(|l| l.weight)
             .sum()
@@ -120,7 +144,8 @@ impl EvidenceChain {
 
     /// Calculate total contradiction weight.
     pub fn total_contradiction(&self) -> f32 {
-        self.links.iter()
+        self.links
+            .iter()
             .filter(|l| l.role == EvidenceRole::Contradicts)
             .map(|l| l.weight)
             .sum()

@@ -1,8 +1,8 @@
 //! UBUNDENT CLI Binary
 
 use clap::Parser;
-use ubundent_cli::{Cli, run_cli};
 use tracing_subscriber::{fmt, EnvFilter};
+use ubundent_cli::{run_cli, Cli};
 
 fn main() -> anyhow::Result<()> {
     // Initialize tracing

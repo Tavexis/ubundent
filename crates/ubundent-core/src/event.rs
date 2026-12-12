@@ -2,13 +2,13 @@
 //!
 //! Strongly-typed event model with structured payloads and versioning.
 
-use std::collections::HashMap;
-use std::fmt;
-use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::identity::{EventId, InvestigationId, ProcessIdentity};
 use crate::provenance::{CollectionSource, ProvenanceMeta};
 use crate::time::{MonoTime, WallTime};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fmt;
 
 /// Event schema version.
 pub const EVENT_SCHEMA_VERSION: u32 = 1;
@@ -70,7 +70,10 @@ impl EventType {
 }
 
 impl fmt::Display for EventType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -134,7 +137,10 @@ impl ProcessState {
 }
 
 impl fmt::Display for ProcessState {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.as_char())
     }
 }
@@ -205,7 +211,12 @@ pub struct ProcessInfo {
 
 impl ProcessInfo {
     /// Create new process info.
-    pub fn new(pid: i32, name: String, cmdline: Vec<String>, start_time: MonoTime) -> Self {
+    pub fn new(
+        pid: i32,
+        name: String,
+        cmdline: Vec<String>,
+        start_time: MonoTime,
+    ) -> Self {
         Self {
             pid,
             ppid: None,
@@ -260,7 +271,10 @@ impl ExitStatus {
 }
 
 impl fmt::Display for ExitStatus {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         match self {
             ExitStatus::Exited(code) => write!(f, "exit({})", code),
             ExitStatus::Signaled(sig) => write!(f, "signal({})", sig),
@@ -322,7 +336,10 @@ impl GapReason {
 }
 
 impl fmt::Display for GapReason {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display_name())
     }
 }
@@ -428,7 +445,12 @@ impl EventPayload {
                 format!("PID {} disappeared (last state: {})", identity.pid, last_state)
             }
             EventPayload::ResourceSnapshot { identity, resources } => {
-                format!("PID {} snapshot: RSS={}MB CPU={:.1}%", identity.pid, resources.rss_bytes / 1_048_576, resources.cpu_percent)
+                format!(
+                    "PID {} snapshot: RSS={}MB CPU={:.1}%",
+                    identity.pid,
+                    resources.rss_bytes / 1_048_576,
+                    resources.cpu_percent
+                )
             }
             EventPayload::CollectionGap { gap } => {
                 format!("Collection gap: {} ({:.1}s)", gap.reason, gap.duration_nanos as f64 / 1e9)
@@ -514,11 +536,12 @@ impl Event {
         supporting_events: Vec<EventId>,
         confidence: crate::provenance::Confidence,
     ) -> Self {
-        let dual_ts = crate::time::DualTimestamp::now().unwrap_or_else(|_| crate::time::DualTimestamp {
-            wall: WallTime::now(),
-            mono: MonoTime::now(),
-            boot_id: crate::time::BootId::new("unknown"),
-        });
+        let dual_ts =
+            crate::time::DualTimestamp::now().unwrap_or_else(|_| crate::time::DualTimestamp {
+                wall: WallTime::now(),
+                mono: MonoTime::now(),
+                boot_id: crate::time::BootId::new("unknown"),
+            });
 
         Self::new(
             investigation_id,
@@ -549,36 +572,50 @@ impl Event {
     pub fn validate(&self) -> CoreResult<()> {
         // Check required fields
         if self.investigation_id.as_uuid().is_nil() {
-            return Err(CoreError::validation("investigation_id cannot be nil", Some("investigation_id")));
+            return Err(CoreError::validation(
+                "investigation_id cannot be nil",
+                Some("investigation_id"),
+            ));
         }
         if self.id.as_uuid().is_nil() {
             return Err(CoreError::validation("event id cannot be nil", Some("id")));
         }
         if self.schema_version == 0 {
-            return Err(CoreError::validation("schema_version must be > 0", Some("schema_version")));
+            return Err(CoreError::validation(
+                "schema_version must be > 0",
+                Some("schema_version"),
+            ));
         }
         if !self.timestamp_mono.is_valid() {
-            return Err(CoreError::validation("timestamp_mono must be valid", Some("timestamp_mono")));
+            return Err(CoreError::validation(
+                "timestamp_mono must be valid",
+                Some("timestamp_mono"),
+            ));
         }
 
         // Validate payload-specific fields
         match &self.payload {
-            EventPayload::ProcessObserved { info, .. } |
-            EventPayload::ProcessStarted { info } => {
+            EventPayload::ProcessObserved { info, .. } | EventPayload::ProcessStarted { info } => {
                 if info.pid <= 0 {
                     return Err(CoreError::validation("invalid PID in process info", Some("pid")));
                 }
             }
-            EventPayload::ProcessExited { identity, .. } |
-            EventPayload::ProcessDisappeared { identity, .. } |
-            EventPayload::ResourceSnapshot { identity, .. } => {
+            EventPayload::ProcessExited { identity, .. }
+            | EventPayload::ProcessDisappeared { identity, .. }
+            | EventPayload::ResourceSnapshot { identity, .. } => {
                 if identity.pid.as_raw() <= 0 {
-                    return Err(CoreError::validation("invalid PID in process identity", Some("pid")));
+                    return Err(CoreError::validation(
+                        "invalid PID in process identity",
+                        Some("pid"),
+                    ));
                 }
             }
             EventPayload::CollectionGap { gap } => {
                 if gap.duration_nanos == 0 {
-                    return Err(CoreError::validation("gap duration must be > 0", Some("duration_nanos")));
+                    return Err(CoreError::validation(
+                        "gap duration must be > 0",
+                        Some("duration_nanos"),
+                    ));
                 }
             }
         }
@@ -588,7 +625,10 @@ impl Event {
 }
 
 impl fmt::Display for Event {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(
             f,
             "[{}] {} {} - {}",
@@ -609,7 +649,12 @@ mod tests {
     fn test_event_creation() {
         let inv_id = InvestigationId::new();
         let payload = EventPayload::ProcessStarted {
-            info: ProcessInfo::new(1234, "test".to_string(), vec!["test".to_string()], MonoTime::from_millis(1000)),
+            info: ProcessInfo::new(
+                1234,
+                "test".to_string(),
+                vec!["test".to_string()],
+                MonoTime::from_millis(1000),
+            ),
         };
         let event = Event::observed(inv_id, payload, CollectionSource::Procfs).unwrap();
 
@@ -623,7 +668,12 @@ mod tests {
     fn test_event_validation() {
         let inv_id = InvestigationId::new();
         let payload = EventPayload::ProcessStarted {
-            info: ProcessInfo::new(1234, "test".to_string(), vec!["test".to_string()], MonoTime::from_millis(1000)),
+            info: ProcessInfo::new(
+                1234,
+                "test".to_string(),
+                vec!["test".to_string()],
+                MonoTime::from_millis(1000),
+            ),
         };
         let event = Event::observed(inv_id, payload, CollectionSource::Procfs).unwrap();
         assert!(event.validate().is_ok());
@@ -633,7 +683,12 @@ mod tests {
     fn test_event_validation_fails_on_zero_pid() {
         let inv_id = InvestigationId::new();
         let payload = EventPayload::ProcessStarted {
-            info: ProcessInfo::new(0, "test".to_string(), vec!["test".to_string()], MonoTime::from_millis(1000)),
+            info: ProcessInfo::new(
+                0,
+                "test".to_string(),
+                vec!["test".to_string()],
+                MonoTime::from_millis(1000),
+            ),
         };
         let event = Event::observed(inv_id, payload, CollectionSource::Procfs).unwrap();
         assert!(event.validate().is_err());
@@ -666,11 +721,8 @@ mod tests {
 
     #[test]
     fn test_resource_snapshot() {
-        let snap = ResourceSnapshot {
-            cpu_percent: 50.0,
-            rss_bytes: 100_000_000,
-            ..Default::default()
-        };
+        let snap =
+            ResourceSnapshot { cpu_percent: 50.0, rss_bytes: 100_000_000, ..Default::default() };
         assert!(snap.has_data());
 
         let empty = ResourceSnapshot::empty();
@@ -680,7 +732,12 @@ mod tests {
     #[test]
     fn test_event_payload_short_description() {
         let payload = EventPayload::ProcessStarted {
-            info: ProcessInfo::new(1234, "myapp".to_string(), vec!["myapp".to_string(), "--flag".to_string()], MonoTime::from_millis(1000)),
+            info: ProcessInfo::new(
+                1234,
+                "myapp".to_string(),
+                vec!["myapp".to_string(), "--flag".to_string()],
+                MonoTime::from_millis(1000),
+            ),
         };
         let desc = payload.short_description();
         assert!(desc.contains("1234"));

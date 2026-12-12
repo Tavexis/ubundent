@@ -9,6 +9,7 @@ pub mod event;
 pub mod identity;
 pub mod investigation;
 pub mod provenance;
+pub mod relationship;
 pub mod time;
 pub mod validation;
 
@@ -18,5 +19,6 @@ pub use event::*;
 pub use identity::*;
 pub use investigation::*;
 pub use provenance::*;
+pub use relationship::*;
 pub use time::*;
 pub use validation::*;

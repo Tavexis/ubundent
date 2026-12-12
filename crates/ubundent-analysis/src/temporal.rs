@@ -1,7 +1,8 @@
 //! Temporal analysis engine.
 
-use ubundent_core::{CoreResult, Event, EventId, EventType, InvestigationId, MonoTime, WallTime};
 use std::collections::HashMap;
+use std::time::Duration;
+use ubundent_core::{Event, EventId, EventType, MonoTime};
 
 /// Temporal analysis context.
 pub struct TemporalAnalyzer {
@@ -20,31 +21,48 @@ impl TemporalAnalyzer {
     }
 
     /// Get events in time range.
-    pub fn events_in_range(&self, start: MonoTime, end: MonoTime) -> Vec<&Event> {
-        self.events.iter()
+    pub fn events_in_range(
+        &self,
+        start: MonoTime,
+        end: MonoTime,
+    ) -> Vec<&Event> {
+        self.events
+            .iter()
             .filter(|e| e.timestamp_mono >= start && e.timestamp_mono <= end)
             .collect()
     }
 
     /// Get events for a specific process.
-    pub fn events_for_process(&self, process_id: &ubundent_core::ProcessIdentity) -> Vec<&Event> {
-        self.events.iter()
+    pub fn events_for_process(
+        &self,
+        process_id: &ubundent_core::ProcessIdentity,
+    ) -> Vec<&Event> {
+        self.events
+            .iter()
             .filter(|e| e.process.as_ref() == Some(process_id))
             .collect()
     }
 
     /// Get events by type.
-    pub fn events_by_type(&self, event_type: EventType) -> Vec<&Event> {
-        self.events.iter()
+    pub fn events_by_type(
+        &self,
+        event_type: EventType,
+    ) -> Vec<&Event> {
+        self.events
+            .iter()
             .filter(|e| e.event_type == event_type)
             .collect()
     }
 
     /// Find events preceding a given event.
-    pub fn preceding_events(&self, event_id: EventId, window: MonoTime) -> Vec<&Event> {
+    pub fn preceding_events(
+        &self,
+        event_id: EventId,
+        window: MonoTime,
+    ) -> Vec<&Event> {
         if let Some(&idx) = self.event_index.get(&event_id) {
             let event = &self.events[idx];
-            let window_start = event.timestamp_mono.saturating_sub(window);
+            let window_start = event.timestamp_mono.saturating_sub(window.as_duration());
             self.events_in_range(window_start, event.timestamp_mono)
         } else {
             Vec::new()
@@ -52,10 +70,14 @@ impl TemporalAnalyzer {
     }
 
     /// Find events following a given event.
-    pub fn following_events(&self, event_id: EventId, window: MonoTime) -> Vec<&Event> {
+    pub fn following_events(
+        &self,
+        event_id: EventId,
+        window: MonoTime,
+    ) -> Vec<&Event> {
         if let Some(&idx) = self.event_index.get(&event_id) {
             let event = &self.events[idx];
-            let window_end = event.timestamp_mono.saturating_add(window);
+            let window_end = event.timestamp_mono.saturating_add(window.as_duration());
             self.events_in_range(event.timestamp_mono, window_end)
         } else {
             Vec::new()
@@ -63,7 +85,10 @@ impl TemporalAnalyzer {
     }
 
     /// Get process lifecycle events (start, exit, disappear).
-    pub fn process_lifecycle(&self, process_id: &ubundent_core::ProcessIdentity) -> ProcessLifecycle {
+    pub fn process_lifecycle(
+        &self,
+        process_id: &ubundent_core::ProcessIdentity,
+    ) -> ProcessLifecycle<'_> {
         let events = self.events_for_process(process_id);
         let mut lifecycle = ProcessLifecycle::default();
 
@@ -82,7 +107,10 @@ impl TemporalAnalyzer {
     }
 
     /// Detect gaps in event collection.
-    pub fn detect_gaps(&self, max_interval: MonoTime) -> Vec<CollectionGap> {
+    pub fn detect_gaps(
+        &self,
+        max_interval: Duration,
+    ) -> Vec<CollectionGap> {
         let mut gaps = Vec::new();
 
         for i in 1..self.events.len() {
@@ -119,7 +147,7 @@ pub struct ProcessLifecycle<'a> {
 pub struct CollectionGap {
     pub start: MonoTime,
     pub end: MonoTime,
-    pub duration: MonoTime,
+    pub duration: Duration,
     pub prev_event_id: EventId,
     pub next_event_id: EventId,
 }

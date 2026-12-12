@@ -1,10 +1,10 @@
 //! Graph traversal algorithms.
 
-use petgraph::stable_graph::{StableGraph, NodeIndex, EdgeIndex};
+use crate::graph::RelationshipGraph;
+use petgraph::stable_graph::NodeIndex;
+use petgraph::visit::EdgeRef;
 use petgraph::Direction;
-use petgraph::visit::{Dfs, Bfs};
-use ubundent_core::{CoreResult, EventId, NodeId, RelationshipId, RelationshipType};
-use crate::graph::{RelationshipGraph, NodeData, EdgeData};
+use ubundent_core::{CoreResult, NodeId};
 
 /// Traversal utilities for the relationship graph.
 pub struct GraphTraversal<'a> {
@@ -18,9 +18,20 @@ impl<'a> GraphTraversal<'a> {
     }
 
     /// Find all paths between two nodes (bounded depth).
-    pub fn find_paths(&self, from: &NodeId, to: &NodeId, max_depth: usize) -> CoreResult<Vec<Vec<NodeIndex>>> {
-        let from_idx = self.graph.node_index(from).ok_or_else(|| ubundent_core::CoreError::other("source node not found"))?;
-        let to_idx = self.graph.node_index(to).ok_or_else(|| ubundent_core::CoreError::other("target node not found"))?;
+    pub fn find_paths(
+        &self,
+        from: &NodeId,
+        to: &NodeId,
+        max_depth: usize,
+    ) -> CoreResult<Vec<Vec<NodeIndex>>> {
+        let from_idx = self
+            .graph
+            .node_index(from)
+            .ok_or_else(|| ubundent_core::CoreError::other("source node not found"))?;
+        let to_idx = self
+            .graph
+            .node_index(to)
+            .ok_or_else(|| ubundent_core::CoreError::other("target node not found"))?;
 
         let mut paths = Vec::new();
         let mut stack = vec![(from_idx, vec![from_idx], 0)];
@@ -35,11 +46,13 @@ impl<'a> GraphTraversal<'a> {
                 continue;
             }
 
-            for neighbor in self.graph.graph.neighbors_directed(current, Direction::Outgoing) {
-                if !path.contains(&neighbor) {
-                    let mut new_path = path.clone();
-                    new_path.push(neighbor);
-                    stack.push((neighbor, new_path, depth + 1));
+            if let Some(node_data) = self.graph.node_data(current) {
+                for neighbor in self.graph.neighbors(&node_data.id, Direction::Outgoing) {
+                    if !path.contains(&neighbor) {
+                        let mut new_path = path.clone();
+                        new_path.push(neighbor);
+                        stack.push((neighbor, new_path, depth + 1));
+                    }
                 }
             }
         }
@@ -48,8 +61,15 @@ impl<'a> GraphTraversal<'a> {
     }
 
     /// Find subgraph within N hops of a node.
-    pub fn subgraph(&self, center: &NodeId, hops: usize) -> CoreResult<RelationshipGraph> {
-        let center_idx = self.graph.node_index(center).ok_or_else(|| ubundent_core::CoreError::other("center node not found"))?;
+    pub fn subgraph(
+        &self,
+        center: &NodeId,
+        hops: usize,
+    ) -> CoreResult<RelationshipGraph> {
+        let center_idx = self
+            .graph
+            .node_index(center)
+            .ok_or_else(|| ubundent_core::CoreError::other("center node not found"))?;
 
         let mut subgraph = RelationshipGraph::new();
         let mut visited = std::collections::HashSet::new();
@@ -69,9 +89,9 @@ impl<'a> GraphTraversal<'a> {
             }
 
             // Add outgoing edges and neighbors
-            for edge_idx in self.graph.graph.edges(current) {
-                let target = edge_idx.target();
-                if let Some(edge_data) = self.graph.edge_data(edge_idx.id()) {
+            for edge_ref in self.graph.edges(current) {
+                let target = edge_ref.target();
+                if let Some(edge_data) = self.graph.edge_data(edge_ref.id()) {
                     subgraph.add_edge(
                         self.graph.node_data(current).unwrap().id.clone(),
                         self.graph.node_data(target).unwrap().id.clone(),
@@ -108,8 +128,8 @@ impl<'a> GraphTraversal<'a> {
             rec_stack.insert(node);
             path.push(node);
 
-            for edge in graph.graph.edges(node) {
-                let target = edge.target();
+            for edge_ref in graph.edges(node) {
+                let target = edge_ref.target();
                 if !visited.contains(&target) {
                     dfs(graph, target, visited, rec_stack, path, cycles);
                 } else if rec_stack.contains(&target) {
@@ -124,10 +144,9 @@ impl<'a> GraphTraversal<'a> {
             path.pop();
         }
 
-        for node_idx in 0..graph.graph.node_count() {
-            let idx = NodeIndex::new(node_idx);
-            if !visited.contains(&idx) {
-                dfs(self.graph, idx, &mut visited, &mut rec_stack, &mut path, &mut cycles);
+        for node_idx in self.graph.node_indices() {
+            if !visited.contains(&node_idx) {
+                dfs(self.graph, node_idx, &mut visited, &mut rec_stack, &mut path, &mut cycles);
             }
         }
 
@@ -140,18 +159,20 @@ impl<'a> GraphTraversal<'a> {
         let mut result = Vec::new();
 
         // Calculate in-degrees
-        for node_idx in 0..self.graph.graph.node_count() {
-            let idx = NodeIndex::new(node_idx);
-            in_degree.insert(idx, 0);
+        for node_idx in self.graph.node_indices() {
+            in_degree.insert(node_idx, 0);
         }
 
-        for edge_idx in self.graph.graph.edge_indices() {
-            let target = self.graph.graph.edge_endpoints(edge_idx).unwrap().1;
-            *in_degree.get_mut(&target).unwrap() += 1;
+        for node_idx in self.graph.node_indices() {
+            for edge_ref in self.graph.edges(node_idx) {
+                let target = edge_ref.target();
+                *in_degree.get_mut(&target).unwrap() += 1;
+            }
         }
 
         // Kahn's algorithm
-        let mut queue: std::collections::VecDeque<NodeIndex> = in_degree.iter()
+        let mut queue: std::collections::VecDeque<NodeIndex> = in_degree
+            .iter()
             .filter(|(_, &deg)| deg == 0)
             .map(|(&idx, _)| idx)
             .collect();
@@ -159,8 +180,8 @@ impl<'a> GraphTraversal<'a> {
         while let Some(idx) = queue.pop_front() {
             result.push(idx);
 
-            for edge in self.graph.graph.edges(idx) {
-                let target = edge.target();
+            for edge_ref in self.graph.edges(idx) {
+                let target = edge_ref.target();
                 let deg = in_degree.get_mut(&target).unwrap();
                 *deg -= 1;
                 if *deg == 0 {
@@ -169,8 +190,10 @@ impl<'a> GraphTraversal<'a> {
             }
         }
 
-        if result.len() != self.graph.graph.node_count() {
-            return Err(ubundent_core::CoreError::other("graph contains cycles, cannot topologically sort"));
+        if result.len() != self.graph.node_count() {
+            return Err(ubundent_core::CoreError::other(
+                "graph contains cycles, cannot topologically sort",
+            ));
         }
 
         Ok(result)

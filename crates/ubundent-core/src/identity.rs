@@ -1,13 +1,13 @@
 //! Process and investigation identity types.
 
+use crate::error::{CoreError, CoreResult};
+use crate::time::{BootId, MonoTime};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::hash::Hash;
 use std::str::FromStr;
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use crate::error::{CoreError, CoreResult};
-use crate::time::{BootId, MonoTime};
 
 /// Investigation identifier (UUID v7 - time-ordered).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -62,7 +62,10 @@ impl Default for InvestigationId {
 }
 
 impl fmt::Display for InvestigationId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -119,7 +122,10 @@ impl Default for EventId {
 }
 
 impl fmt::Display for EventId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -171,7 +177,10 @@ impl Default for RelationshipId {
 }
 
 impl fmt::Display for RelationshipId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -214,6 +223,11 @@ impl HypothesisId {
     pub fn as_str(&self) -> String {
         self.0.to_string()
     }
+
+    /// Get short string (first 8 chars).
+    pub fn short(&self) -> String {
+        self.0.to_string()[..8].to_string()
+    }
 }
 
 impl Default for HypothesisId {
@@ -223,7 +237,10 @@ impl Default for HypothesisId {
 }
 
 impl fmt::Display for HypothesisId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -275,7 +292,10 @@ impl Default for EvidenceId {
 }
 
 impl fmt::Display for EvidenceId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -314,7 +334,10 @@ impl Pid {
 }
 
 impl fmt::Display for Pid {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.0)
     }
 }
@@ -347,12 +370,20 @@ pub struct ProcessIdentity {
 
 impl ProcessIdentity {
     /// Create a new process identity.
-    pub fn new(pid: Pid, start_time: MonoTime, boot_id: BootId) -> Self {
+    pub fn new(
+        pid: Pid,
+        start_time: MonoTime,
+        boot_id: BootId,
+    ) -> Self {
         Self { pid, start_time, boot_id }
     }
 
     /// Create from raw components.
-    pub fn from_raw(pid: i32, start_time_nanos: u64, boot_id: String) -> CoreResult<Self> {
+    pub fn from_raw(
+        pid: i32,
+        start_time_nanos: u64,
+        boot_id: String,
+    ) -> CoreResult<Self> {
         if pid <= 0 {
             return Err(CoreError::InvalidProcessIdentity {
                 reason: format!("invalid PID: {}", pid),
@@ -375,7 +406,10 @@ impl ProcessIdentity {
     }
 
     /// Check if this identity matches another (same process instance).
-    pub fn matches(&self, other: &ProcessIdentity) -> bool {
+    pub fn matches(
+        &self,
+        other: &ProcessIdentity,
+    ) -> bool {
         self.pid == other.pid
             && self.start_time == other.start_time
             && self.boot_id == other.boot_id
@@ -388,7 +422,10 @@ impl ProcessIdentity {
 }
 
 impl fmt::Display for ProcessIdentity {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.display())
     }
 }
@@ -408,6 +445,15 @@ impl ProcessKey {
     }
 }
 
+impl fmt::Display for ProcessKey {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
+        write!(f, "{}:{}:{}", self.pid, self.start_time, &self.boot_id[..8.min(self.boot_id.len())])
+    }
+}
+
 /// Node identifier in the relationship graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum NodeId {
@@ -424,7 +470,14 @@ impl NodeId {
     pub fn as_str(&self) -> String {
         match self {
             NodeId::Event(id) => format!("evt:{}", id),
-            NodeId::Process(key) => format!("proc:{}:{}:{}", key.pid, key.start_time, &key.boot_id[..8]),
+            NodeId::Process(key) => {
+                let boot_short = if key.boot_id.len() >= 8 {
+                    &key.boot_id[..8]
+                } else {
+                    &key.boot_id
+                };
+                format!("proc:{}:{}:{}", key.pid, key.start_time, boot_short)
+            }
             NodeId::Investigation(id) => format!("inv:{}", id),
         }
     }
@@ -440,7 +493,10 @@ impl NodeId {
 }
 
 impl fmt::Display for NodeId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         write!(f, "{}", self.as_str())
     }
 }
@@ -499,11 +555,8 @@ mod tests {
     #[test]
     fn test_process_identity() {
         let boot_id = BootId::new("test-boot-id");
-        let identity = ProcessIdentity::new(
-            Pid::new(1234),
-            MonoTime::from_millis(1000),
-            boot_id.clone(),
-        );
+        let identity =
+            ProcessIdentity::new(Pid::new(1234), MonoTime::from_millis(1000), boot_id.clone());
         assert_eq!(identity.pid.as_raw(), 1234);
         assert_eq!(identity.start_time.as_millis(), 1000);
         assert_eq!(identity.boot_id, boot_id);
@@ -512,9 +565,14 @@ mod tests {
     #[test]
     fn test_process_identity_matching() {
         let boot_id = BootId::new("test-boot-id");
-        let id1 = ProcessIdentity::new(Pid::new(1234), MonoTime::from_millis(1000), boot_id.clone());
+        let id1 =
+            ProcessIdentity::new(Pid::new(1234), MonoTime::from_millis(1000), boot_id.clone());
         let id2 = ProcessIdentity::new(Pid::new(1234), MonoTime::from_millis(1000), boot_id);
-        let id3 = ProcessIdentity::new(Pid::new(1234), MonoTime::from_millis(2000), BootId::new("other-boot"));
+        let id3 = ProcessIdentity::new(
+            Pid::new(1234),
+            MonoTime::from_millis(2000),
+            BootId::new("other-boot"),
+        );
 
         assert!(id1.matches(&id2));
         assert!(!id1.matches(&id3));

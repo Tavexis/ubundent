@@ -2,9 +2,9 @@
 
 use crate::procfs::ProcfsScanner;
 use crate::supervised::SupervisedExecution;
-use ubundent_core::{CollectionConfig, CoreResult, InvestigationId, EventId};
-use std::sync::Arc;
 use parking_lot::Mutex;
+use std::sync::Arc;
+use ubundent_core::{CollectionConfig, CoreResult, InvestigationId};
 
 /// Main collector struct.
 pub struct Collector {
@@ -26,7 +26,10 @@ impl Collector {
     }
 
     /// Start collecting for an investigation.
-    pub fn start(&mut self, investigation_id: InvestigationId) -> CoreResult<()> {
+    pub fn start(
+        &mut self,
+        _investigation_id: InvestigationId,
+    ) -> CoreResult<()> {
         // TODO: Implement collection loop
         Ok(())
     }

@@ -11,13 +11,11 @@ pub struct Migration {
 }
 
 /// All migrations in order.
-pub const MIGRATIONS: &[Migration] = &[
-    Migration {
-        version: 1,
-        name: "initial_schema",
-        sql: include_str!("migrations/001_initial_schema.sql"),
-    },
-];
+pub const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    name: "initial_schema",
+    sql: include_str!("migrations/001_initial_schema.sql"),
+}];
 
 /// Run all pending migrations.
 pub fn migrate(conn: &mut Connection) -> CoreResult<()> {
@@ -29,13 +27,21 @@ pub fn migrate(conn: &mut Connection) -> CoreResult<()> {
             applied_at TEXT NOT NULL,
             checksum TEXT NOT NULL
         )",
-    ).map_err(|e| CoreError::Sqlite { source: e })?;
+    )
+    .map_err(|e| CoreError::Sqlite { source: e })?;
 
     // Get applied migrations
     let applied: Vec<u32> = {
-        let mut stmt = conn.prepare("SELECT version FROM schema_migrations ORDER BY version").map_err(|e| CoreError::Sqlite { source: e })?;
-        stmt.query_map([], |row| row.get(0)).map_err(|e| CoreError::Sqlite { source: e })?.collect::<Result<_, _>>().map_err(|e| CoreError::Sqlite { source: e })?
+        let mut stmt = conn
+            .prepare("SELECT version FROM schema_migrations ORDER BY version")
+            .map_err(|e| CoreError::Sqlite { source: e })?;
+        let rows = stmt
+            .query_map([], |row| row.get(0))
+            .map_err(|e| CoreError::Sqlite { source: e })?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|e| CoreError::Sqlite { source: e })?
     };
+    // stmt is dropped here
 
     // Run pending migrations
     for migration in MIGRATIONS {
@@ -43,10 +49,13 @@ pub fn migrate(conn: &mut Connection) -> CoreResult<()> {
             continue;
         }
 
-        let tx = conn.transaction().map_err(|e| CoreError::Sqlite { source: e })?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| CoreError::Sqlite { source: e })?;
 
         // Execute migration SQL
-        tx.execute_batch(migration.sql).map_err(|e| CoreError::Sqlite { source: e })?;
+        tx.execute_batch(migration.sql)
+            .map_err(|e| CoreError::Sqlite { source: e })?;
 
         // Record migration
         let checksum = compute_checksum(migration.sql);
@@ -73,11 +82,11 @@ fn compute_checksum(sql: &str) -> String {
 
 /// Get current schema version.
 pub fn current_version(conn: &Connection) -> CoreResult<u32> {
-    let version: Option<u32> = conn.query_row(
-        "SELECT MAX(version) FROM schema_migrations",
-        [],
-        |row| row.get(0),
-    ).map_err(|e| CoreError::Sqlite { source: e })?.ok();
+    let version: Option<u32> = conn
+        .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| row.get(0))
+        .map_err(|e| CoreError::Sqlite { source: e })
+        .ok()
+        .flatten();
 
     Ok(version.unwrap_or(0))
 }

@@ -1,11 +1,7 @@
 //! Causal hypothesis generation.
 
-use ubundent_core::{
-    CoreResult, Event, EventId, Hypothesis, HypothesisId, InvestigationId,
-    Confidence, EvidenceRef, EvidenceRole, ProvenanceMeta,
-};
 use crate::temporal::TemporalAnalyzer;
-use std::collections::HashMap;
+use ubundent_core::{Confidence, Event, EvidenceRef, Hypothesis, HypothesisId, InvestigationId};
 
 /// Causal analysis engine.
 pub struct CausalAnalyzer {
@@ -21,7 +17,10 @@ impl CausalAnalyzer {
     }
 
     /// Generate hypotheses for an investigation.
-    pub fn generate_hypotheses(&self, investigation_id: InvestigationId) -> Vec<Hypothesis> {
+    pub fn generate_hypotheses(
+        &self,
+        investigation_id: InvestigationId,
+    ) -> Vec<Hypothesis> {
         let mut hypotheses = Vec::new();
 
         // Find failure events
@@ -41,17 +40,24 @@ impl CausalAnalyzer {
 
     /// Find failure events in the investigation.
     fn find_failure_events(&self) -> Vec<&Event> {
-        self.events.iter()
+        self.events
+            .iter()
             .filter(|e| {
-                matches!(e.event_type, 
-                    ubundent_core::EventType::ProcessExited | 
-                    ubundent_core::EventType::ProcessDisappeared)
+                matches!(
+                    e.event_type,
+                    ubundent_core::EventType::ProcessExited
+                        | ubundent_core::EventType::ProcessDisappeared
+                )
             })
             .collect()
     }
 
     /// Analyze a single failure event.
-    fn analyze_failure(&self, investigation_id: InvestigationId, failure: &Event) -> Vec<Hypothesis> {
+    fn analyze_failure(
+        &self,
+        investigation_id: InvestigationId,
+        failure: &Event,
+    ) -> Vec<Hypothesis> {
         let mut hypotheses = Vec::new();
 
         // Get preceding events within a window
@@ -59,12 +65,16 @@ impl CausalAnalyzer {
         let preceding = self.temporal.preceding_events(failure.id, window);
 
         // Hypothesis 1: Resource exhaustion
-        if let Some(resource_hypothesis) = self.check_resource_exhaustion(investigation_id, failure, &preceding) {
+        if let Some(resource_hypothesis) =
+            self.check_resource_exhaustion(investigation_id, failure, &preceding)
+        {
             hypotheses.push(resource_hypothesis);
         }
 
         // Hypothesis 2: Process dependency failure
-        if let Some(dep_hypothesis) = self.check_dependency_failure(investigation_id, failure, &preceding) {
+        if let Some(dep_hypothesis) =
+            self.check_dependency_failure(investigation_id, failure, &preceding)
+        {
             hypotheses.push(dep_hypothesis);
         }
 
@@ -82,14 +92,21 @@ impl CausalAnalyzer {
     }
 
     /// Check for resource exhaustion (OOM, CPU starvation, etc.).
-    fn check_resource_exhaustion(&self, investigation_id: InvestigationId, failure: &Event, preceding: &[&Event]) -> Option<Hypothesis> {
+    fn check_resource_exhaustion(
+        &self,
+        investigation_id: InvestigationId,
+        failure: &Event,
+        preceding: &[&Event],
+    ) -> Option<Hypothesis> {
         let mut supporting = Vec::new();
-        let mut contradicting = Vec::new();
+        let contradicting = Vec::new();
 
         for event in preceding {
-            if let ubundent_core::EventPayload::ResourceSnapshot { resources, .. } = &event.payload {
+            if let ubundent_core::EventPayload::ResourceSnapshot { resources, .. } = &event.payload
+            {
                 // Check for high memory usage
-                if resources.rss_bytes > 1_000_000_000 { // > 1GB
+                if resources.rss_bytes > 1_000_000_000 {
+                    // > 1GB
                     supporting.push(EvidenceRef::supports(event.id, 0.7));
                 }
                 // Check for high CPU
@@ -128,7 +145,12 @@ impl CausalAnalyzer {
     }
 
     /// Check for dependency failure (parent/child process).
-    fn check_dependency_failure(&self, investigation_id: InvestigationId, failure: &Event, preceding: &[&Event]) -> Option<Hypothesis> {
+    fn check_dependency_failure(
+        &self,
+        investigation_id: InvestigationId,
+        failure: &Event,
+        preceding: &[&Event],
+    ) -> Option<Hypothesis> {
         let failure_pid = failure.process.as_ref()?.pid;
         let mut supporting = Vec::new();
 
@@ -147,11 +169,16 @@ impl CausalAnalyzer {
             Some(Hypothesis {
                 id: HypothesisId::new(),
                 investigation_id,
-                description: format!("Failure of PID {} may be related to other process activity", failure_pid),
+                description: format!(
+                    "Failure of PID {} may be related to other process activity",
+                    failure_pid
+                ),
                 supporting_evidence: supporting,
                 contradicting_evidence: Vec::new(),
                 confidence: Confidence::Weak,
-                limitations: Some("Temporal proximity only; no causal mechanism established".to_string()),
+                limitations: Some(
+                    "Temporal proximity only; no causal mechanism established".to_string(),
+                ),
                 algorithm_version: "0.1.0".to_string(),
                 created_at: chrono::Utc::now(),
             })
@@ -159,17 +186,28 @@ impl CausalAnalyzer {
     }
 
     /// Check for signal/interrupt failure.
-    fn check_signal_failure(&self, investigation_id: InvestigationId, failure: &Event) -> Option<Hypothesis> {
+    fn check_signal_failure(
+        &self,
+        investigation_id: InvestigationId,
+        failure: &Event,
+    ) -> Option<Hypothesis> {
         if let ubundent_core::EventPayload::ProcessExited { status, .. } = &failure.payload {
             if let ubundent_core::event::ExitStatus::Signaled(sig) = status {
                 return Some(Hypothesis {
                     id: HypothesisId::new(),
                     investigation_id,
-                    description: format!("Process terminated by signal {} ({})", sig, signal_name(*sig)),
+                    description: format!(
+                        "Process terminated by signal {} ({})",
+                        sig,
+                        signal_name(*sig)
+                    ),
                     supporting_evidence: vec![EvidenceRef::supports(failure.id, 1.0)],
                     contradicting_evidence: Vec::new(),
                     confidence: Confidence::Strong,
-                    limitations: Some("Signal termination is direct evidence; source of signal may be external".to_string()),
+                    limitations: Some(
+                        "Signal termination is direct evidence; source of signal may be external"
+                            .to_string(),
+                    ),
                     algorithm_version: "0.1.0".to_string(),
                     created_at: chrono::Utc::now(),
                 });
@@ -179,8 +217,14 @@ impl CausalAnalyzer {
     }
 
     /// Create a generic hypothesis based on temporal proximity.
-    fn create_generic_hypothesis(&self, investigation_id: InvestigationId, failure: &Event, preceding: &[&Event]) -> Hypothesis {
-        let supporting: Vec<EvidenceRef> = preceding.iter()
+    fn create_generic_hypothesis(
+        &self,
+        investigation_id: InvestigationId,
+        failure: &Event,
+        preceding: &[&Event],
+    ) -> Hypothesis {
+        let supporting: Vec<EvidenceRef> = preceding
+            .iter()
             .map(|e| EvidenceRef::context(e.id, 0.2))
             .collect();
 

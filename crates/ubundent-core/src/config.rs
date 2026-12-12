@@ -1,13 +1,13 @@
 //! Configuration system for UBUNDENT.
 
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use crate::error::{CoreError, CoreResult};
+use crate::investigation::CollectionConfig;
 use directories::ProjectDirs;
 use dirs;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use toml;
-use crate::error::{CoreError, CoreResult};
-use crate::investigation::CollectionConfig;
 
 /// Global configuration instance.
 static GLOBAL_CONFIG: OnceLock<Config> = OnceLock::new();
@@ -54,7 +54,7 @@ impl Default for DatabaseConfig {
             foreign_keys: true,
             busy_timeout_ms: 5000,
             cache_size: -32768, // 32MB
-            synchronous: 1, // NORMAL
+            synchronous: 1,     // NORMAL
         }
     }
 }
@@ -115,6 +115,20 @@ pub enum OutputFormat {
     Json,
     Csv,
     JsonLines,
+}
+
+impl std::str::FromStr for OutputFormat {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "table" => Ok(OutputFormat::Table),
+            "json" => Ok(OutputFormat::Json),
+            "csv" => Ok(OutputFormat::Csv),
+            "jsonl" | "json-lines" => Ok(OutputFormat::JsonLines),
+            _ => Err(format!("invalid output format: {} (expected: table, json, csv, jsonl)", s)),
+        }
+    }
 }
 
 /// Color mode options.
@@ -214,15 +228,17 @@ impl Default for Config {
 impl Config {
     /// Load configuration from file.
     pub fn load(path: Option<&Path>) -> CoreResult<Self> {
-        let config_path = path.map(|p| p.to_path_buf()).unwrap_or_else(default_config_path);
+        let config_path = path
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(default_config_path);
 
         if !config_path.exists() {
             // Return default config if file doesn't exist
             return Ok(Self::default());
         }
 
-        let content = std::fs::read_to_string(&config_path)
-            .map_err(|e| CoreError::Io { source: e })?;
+        let content =
+            std::fs::read_to_string(&config_path).map_err(|e| CoreError::Io { source: e })?;
 
         let config: Config = toml::from_str(&content)
             .map_err(|e| CoreError::configuration(format!("failed to parse config: {}", e)))?;
@@ -252,7 +268,8 @@ impl Config {
 
         // Collection interval
         if let Ok(interval) = std::env::var("UBUNDENT_COLLECTION_INTERVAL_MS") {
-            self.collection.interval_ms = interval.parse()
+            self.collection.interval_ms = interval
+                .parse()
                 .map_err(|_| CoreError::configuration("invalid UBUNDENT_COLLECTION_INTERVAL_MS"))?;
         }
 
@@ -307,29 +324,30 @@ impl Config {
     }
 
     /// Save configuration to file.
-    pub fn save(&self, path: Option<&Path>) -> CoreResult<()> {
-        let config_path = path.map(|p| p.to_path_buf()).unwrap_or_else(default_config_path);
+    pub fn save(
+        &self,
+        path: Option<&Path>,
+    ) -> CoreResult<()> {
+        let config_path = path
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(default_config_path);
 
         // Create parent directory if needed
         if let Some(parent) = config_path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| CoreError::Io { source: e })?;
+            std::fs::create_dir_all(parent).map_err(|e| CoreError::Io { source: e })?;
         }
 
         let content = toml::to_string_pretty(self)
             .map_err(|e| CoreError::configuration(format!("failed to serialize config: {}", e)))?;
 
-        std::fs::write(&config_path, content)
-            .map_err(|e| CoreError::Io { source: e })?;
+        std::fs::write(&config_path, content).map_err(|e| CoreError::Io { source: e })?;
 
         Ok(())
     }
 
     /// Get the global configuration instance (initialized on first call).
     pub fn global() -> &'static Config {
-        GLOBAL_CONFIG.get_or_init(|| {
-            Self::load_with_env(None).unwrap_or_else(|_| Self::default())
-        })
+        GLOBAL_CONFIG.get_or_init(|| Self::load_with_env(None).unwrap_or_else(|_| Self::default()))
     }
 
     /// Initialize global configuration.
@@ -390,31 +408,46 @@ impl ConfigBuilder {
     }
 
     /// Set database path.
-    pub fn database_path(mut self, path: impl Into<PathBuf>) -> Self {
+    pub fn database_path(
+        mut self,
+        path: impl Into<PathBuf>,
+    ) -> Self {
         self.config.database.path = path.into();
         self
     }
 
     /// Set collection interval.
-    pub fn collection_interval_ms(mut self, ms: u32) -> Self {
+    pub fn collection_interval_ms(
+        mut self,
+        ms: u32,
+    ) -> Self {
         self.config.collection.interval_ms = ms;
         self
     }
 
     /// Set max events.
-    pub fn max_events(mut self, max: u64) -> Self {
+    pub fn max_events(
+        mut self,
+        max: u64,
+    ) -> Self {
         self.config.collection.max_events = max;
         self
     }
 
     /// Set log level.
-    pub fn log_level(mut self, level: impl Into<String>) -> Self {
+    pub fn log_level(
+        mut self,
+        level: impl Into<String>,
+    ) -> Self {
         self.config.logging.level = level.into();
         self
     }
 
     /// Set output format.
-    pub fn output_format(mut self, format: OutputFormat) -> Self {
+    pub fn output_format(
+        mut self,
+        format: OutputFormat,
+    ) -> Self {
         self.config.output.default_format = format;
         self
     }

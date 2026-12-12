@@ -1,18 +1,27 @@
 //! Tab implementations for TUI.
 
-use crate::app::Tab;
-use crate::widgets::{InvestigationList, TimelineWidget, ProcessTreeWidget, HypothesisWidget, TimelineEvent, ProcessTreeNode, HypothesisItem};
-use ratatui::Frame;
+use crate::widgets::{
+    HypothesisItem, HypothesisWidget, ProcessTreeNode, ProcessTreeWidget, TimelineEvent,
+    TimelineWidget,
+};
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::widgets::{Block, Borders, Paragraph};
 use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
+use ratatui::widgets::{Block, Borders, Paragraph};
+use ratatui::Frame;
 use ubundent_core::InvestigationId;
 
 /// Tab trait for common behavior.
 pub trait TabView {
-    fn draw(&self, frame: &mut Frame, area: Rect);
-    fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> bool;
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    );
+    fn handle_key(
+        &mut self,
+        key: crossterm::event::KeyEvent,
+    ) -> bool;
 }
 
 /// Overview tab.
@@ -27,26 +36,32 @@ impl OverviewTab {
 }
 
 impl TabView for OverviewTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         let chunks = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([
-                Constraint::Length(10),
-                Constraint::Min(10),
-            ])
+            .constraints([Constraint::Length(10), Constraint::Min(10)])
             .split(area);
 
         // Summary panel
         let summary = Paragraph::new(vec![
-            Line::from(vec![
-                Span::styled("Investigation Summary", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "Investigation Summary",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from(vec![
                 Span::styled("ID: ", Style::default().fg(Color::Gray)),
                 Span::styled(
-                    self.investigation_id.map(|id| id.to_string()).unwrap_or_else(|| "None".to_string()),
-                    Style::default().fg(Color::White)
+                    self.investigation_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "None".to_string()),
+                    Style::default().fg(Color::White),
                 ),
             ]),
             Line::from(vec![
@@ -62,9 +77,12 @@ impl TabView for OverviewTab {
 
         // Quick stats
         let stats = Paragraph::new(vec![
-            Line::from(vec![
-                Span::styled("Quick Stats", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "Quick Stats",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from("Events: 0"),
             Line::from("Processes: 0"),
@@ -75,7 +93,10 @@ impl TabView for OverviewTab {
         frame.render_widget(stats, chunks[1]);
     }
 
-    fn handle_key(&mut self, _key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        _key: crossterm::event::KeyEvent,
+    ) -> bool {
         false
     }
 }
@@ -92,11 +113,18 @@ impl TimelineTab {
 }
 
 impl TabView for TimelineTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         frame.render_widget(&self.widget, area);
     }
 
-    fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        key: crossterm::event::KeyEvent,
+    ) -> bool {
         use crossterm::event::KeyCode;
         match key.code {
             KeyCode::Up => {
@@ -139,11 +167,18 @@ impl ProcessTreeTab {
 }
 
 impl TabView for ProcessTreeTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         frame.render_widget(&self.widget, area);
     }
 
-    fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        key: crossterm::event::KeyEvent,
+    ) -> bool {
         use crossterm::event::KeyCode;
         match key.code {
             KeyCode::Up => {
@@ -180,11 +215,18 @@ impl GraphTab {
 }
 
 impl TabView for GraphTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         let msg = Paragraph::new(vec![
-            Line::from(vec![
-                Span::styled("Relationship Graph", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "Relationship Graph",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from("Graph visualization - TODO"),
             Line::from(""),
@@ -199,7 +241,10 @@ impl TabView for GraphTab {
         frame.render_widget(msg, area);
     }
 
-    fn handle_key(&mut self, _key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        _key: crossterm::event::KeyEvent,
+    ) -> bool {
         false
     }
 }
@@ -216,11 +261,18 @@ impl EvidenceTab {
 }
 
 impl TabView for EvidenceTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         let msg = Paragraph::new(vec![
-            Line::from(vec![
-                Span::styled("Evidence Viewer", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "Evidence Viewer",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from("Evidence inspection - TODO"),
             Line::from(""),
@@ -234,7 +286,10 @@ impl TabView for EvidenceTab {
         frame.render_widget(msg, area);
     }
 
-    fn handle_key(&mut self, _key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        _key: crossterm::event::KeyEvent,
+    ) -> bool {
         false
     }
 }
@@ -251,11 +306,18 @@ impl HypothesesTab {
 }
 
 impl TabView for HypothesesTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         frame.render_widget(&self.widget, area);
     }
 
-    fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        key: crossterm::event::KeyEvent,
+    ) -> bool {
         use crossterm::event::KeyCode;
         match key.code {
             KeyCode::Up => {
@@ -292,11 +354,18 @@ impl ComparisonTab {
 }
 
 impl TabView for ComparisonTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         let msg = Paragraph::new(vec![
-            Line::from(vec![
-                Span::styled("Investigation Comparison", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "Investigation Comparison",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from("Comparison view - TODO"),
             Line::from(""),
@@ -310,7 +379,10 @@ impl TabView for ComparisonTab {
         frame.render_widget(msg, area);
     }
 
-    fn handle_key(&mut self, _key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        _key: crossterm::event::KeyEvent,
+    ) -> bool {
         false
     }
 }
@@ -327,11 +399,18 @@ impl SettingsTab {
 }
 
 impl TabView for SettingsTab {
-    fn draw(&self, frame: &mut Frame, area: Rect) {
+    fn draw(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
         let msg = Paragraph::new(vec![
-            Line::from(vec![
-                Span::styled("Settings", Style::default().fg(Color::Cyan).add_modifier(ratatui::style::Modifier::BOLD)),
-            ]),
+            Line::from(vec![Span::styled(
+                "Settings",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            )]),
             Line::from(""),
             Line::from("Settings - TODO"),
             Line::from(""),
@@ -346,7 +425,10 @@ impl TabView for SettingsTab {
         frame.render_widget(msg, area);
     }
 
-    fn handle_key(&mut self, _key: crossterm::event::KeyEvent) -> bool {
+    fn handle_key(
+        &mut self,
+        _key: crossterm::event::KeyEvent,
+    ) -> bool {
         false
     }
 }
